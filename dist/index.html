@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn LaTeX equations and circuit diagrams into transparent PNGs.">
+  <title>Symbol Press</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="vendor/tikzjax/fonts.min.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="mark.svg" alt="" width="31" height="31"> <span>Symbol Press</span></div>
+    <div class="local-note"><span></span> Renders in your browser</div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">LaTeX to PNG</h1>
+      <p>Turn equations and circuit diagrams into transparent images for your notes.</p>
+    </section>
+
+    <div class="modes" role="group" aria-label="Input type">
+      <button type="button" data-mode="diagram" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-4 3 8 3-8 2 4h4"/></svg> Diagram</button>
+      <button type="button" data-mode="equation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg> Equation</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel editor" aria-labelledby="source-title">
+        <div class="panel-heading">
+          <label id="source-title" for="source">LaTeX source</label>
+          <span class="language" id="language">CircuiTikZ</span>
+        </div>
+        <div class="preset-row">
+          <label for="preset">Preset</label>
+          <select id="preset" aria-label="Load a preset"></select>
+        </div>
+        <div class="code-box">
+          <div class="line-numbers" aria-hidden="true" id="line-numbers"></div>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="source-hint"></textarea>
+        </div>
+        <div class="editor-footer">
+          <button type="button" class="button primary" id="render"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7z"/></svg> Render</button>
+          <span class="shortcut"><kbd id="modifier">Ctrl</kbd> <kbd>Enter</kbd></span>
+          <span class="sr" id="source-hint">Use Control or Command plus Enter to render.</span>
+        </div>
+      </section>
+
+      <section class="panel output" aria-labelledby="preview-title">
+        <div class="panel-heading">
+          <h2 id="preview-title">Preview</h2>
+          <div class="theme" role="group" aria-label="Image ink">
+            <button type="button" data-ink="dark" aria-label="Dark ink" title="Dark ink" aria-pressed="true"><span class="swatch dark"></span></button>
+            <button type="button" data-ink="light" aria-label="Light ink" title="Light ink" aria-pressed="false"><span class="swatch light"></span></button>
+          </div>
+        </div>
+        <div class="preview-shell">
+          <div id="stage" class="stage">
+            <img id="preview" alt="Rendered LaTeX" hidden>
+            <p id="preview-message">Preparing the preview…</p>
+          </div>
+          <div class="preview-meta"><span id="dimensions" aria-live="polite">—</span><span><i class="transparency" aria-hidden="true"></i> Transparent</span></div>
+        </div>
+        <div class="export-options">
+          <label for="scale">PNG scale</label>
+          <select id="scale"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>
+          <button type="button" class="link-button" id="download-svg" disabled>Download SVG</button>
+        </div>
+        <div class="output-footer">
+          <button type="button" class="button primary" id="copy" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copy PNG</button>
+          <button type="button" class="button secondary" id="download-png" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg> Download PNG</button>
+        </div>
+      </section>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <div class="render-host" id="render-host" aria-hidden="true"></div>
+</body>
+</html>
