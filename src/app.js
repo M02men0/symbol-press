@@ -28,6 +28,44 @@ const presets = {
     Matrix: String.raw`\begin{bmatrix} a & b \\ c & d \end{bmatrix}`,
     'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
   },
+  graph: {
+    'Function plot': String.raw`\begin{tikzpicture}
+  \begin{axis}[
+    axis lines=middle, xlabel={$x$}, ylabel={$y$},
+    width=9cm, height=5.5cm, domain=-3:3, samples=81,
+    enlargelimits=0.12
+  ]
+    \addplot[thick] {x^2 - 2};
+  \end{axis}
+\end{tikzpicture}`,
+    'Scatter plot': String.raw`\begin{tikzpicture}
+  \begin{axis}[
+    xlabel={Time (s)}, ylabel={Distance (m)},
+    width=9cm, height=5.5cm, enlargelimits=0.15
+  ]
+    \addplot[only marks, mark=*] coordinates {
+      (0,0) (1,1.3) (2,2.1) (3,3.6) (4,4.4) (5,6.2)
+    };
+  \end{axis}
+\end{tikzpicture}`,
+    'Bar chart': String.raw`\begin{tikzpicture}
+  \begin{axis}[
+    ybar, ymin=0, ymax=8, ylabel={Count},
+    width=9cm, height=5.5cm, enlarge x limits=0.25,
+    symbolic x coords={A,B,C,D}, xtick=data
+  ]
+    \addplot[fill=black, fill opacity=0.25] coordinates {
+      (A,3) (B,7) (C,5) (D,4)
+    };
+  \end{axis}
+\end{tikzpicture}`,
+  },
+};
+
+const modes = {
+  diagram: { language: 'TikZ / CircuiTikZ', progress: 'Compiling diagram…', render: value => renderTikz(value, 'circuitikz', 'TikZ or CircuiTikZ') },
+  equation: { language: 'MathJax', progress: 'Typesetting equation…', render: renderEquation },
+  graph: { language: 'PGFPlots', progress: 'Compiling graph…', render: value => renderTikz(value, 'pgfplots', 'PGFPlots') },
 };
 
 const byId = id => document.getElementById(id);
@@ -101,17 +139,17 @@ function loadEquationEngine() {
   });
 }
 
-async function renderDiagram(value) {
+async function renderTikz(value, packages, syntax) {
   diagramEngine ??= loadDiagramEngine();
   await diagramEngine;
   return new Promise((resolve, reject) => {
     const container = document.createElement('div');
     const script = document.createElement('script');
     script.type = 'text/tikz';
-    script.dataset.texPackages = 'circuitikz';
+    script.dataset.texPackages = packages;
     script.dataset.tikzLibraries = 'arrows.meta,positioning';
     script.textContent = value;
-    const failed = new Error('The diagram did not render. Check your TikZ or CircuiTikZ source.');
+    const failed = new Error(`Check your ${syntax} source and try again.`);
     function cleanup() {
       clearTimeout(timeout);
       observer.disconnect();
@@ -170,7 +208,7 @@ function embedFont(family) {
   return fontCache.get(family);
 }
 
-async function prepareSVG(original, diagram) {
+async function prepareSVG(original, usesTikz) {
   if (!original) throw new Error('This source did not produce an image.');
   const { x, y, width, height } = original.viewBox.baseVal;
   const rendered = original.getBoundingClientRect();
@@ -189,7 +227,7 @@ async function prepareSVG(original, diagram) {
   svg.removeAttribute('style');
   svg.removeAttribute('id');
 
-  if (diagram) {
+  if (usesTikz) {
     const originalText = [...original.querySelectorAll('text, tspan')];
     const families = new Set();
     svg.querySelectorAll('text, tspan').forEach((node, i) => {
@@ -277,12 +315,12 @@ async function render() {
     return;
   }
   renderButton.disabled = true;
-  showMessage(currentMode === 'diagram' ? 'Compiling diagram…' : 'Typesetting equation…');
+  showMessage(modes[currentMode].progress);
   let result;
   try {
-    result = currentMode === 'diagram' ? await renderDiagram(value) : await renderEquation(value);
+    result = await modes[currentMode].render(value);
     if (job !== renderId) return;
-    const prepared = await prepareSVG(result.svg, currentMode === 'diagram');
+    const prepared = await prepareSVG(result.svg, currentMode !== 'equation');
     if (job !== renderId) return;
     vector = prepared;
     renderedSource = value;
@@ -321,11 +359,11 @@ async function makePNG({ blob, width, height }, ratio) {
   }
 }
 
-function download(blob, extension) {
+function download(blob, extension, fileMode = mode) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `symbol-press-${mode}.${extension}`;
+  link.download = `symbol-press-${fileMode}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -341,7 +379,7 @@ function changeMode(next) {
   if (mode) drafts[mode] = { source: source.value, preset: preset.value };
   mode = next;
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-  byId('language').textContent = mode === 'diagram' ? 'TikZ / CircuiTikZ' : 'MathJax';
+  byId('language').textContent = modes[mode].language;
   const names = Object.keys(presets[mode]);
   preset.replaceChildren(...['Custom', ...names].map(name => new Option(name, name)));
   preset.value = drafts[mode]?.preset ?? names[0];
@@ -384,7 +422,8 @@ renderButton.addEventListener('click', render);
 svgButton.addEventListener('click', () => download(output.blob, 'svg'));
 pngButton.addEventListener('click', async () => {
   try {
-    download(await makePNG(output, Number(scale.value)), 'png');
+    const fileMode = mode;
+    download(await makePNG(output, Number(scale.value)), 'png', fileMode);
     say('PNG downloaded.');
   } catch (error) {
     say(error.message, true);

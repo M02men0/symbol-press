@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Turn LaTeX equations and circuit diagrams into transparent PNGs.">
+  <meta name="description" content="Turn LaTeX equations, circuit diagrams, and graphs into transparent PNGs.">
   <title>Symbol Press</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -18,12 +18,13 @@
   <main>
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">LaTeX to PNG</h1>
-      <p>Turn equations and circuit diagrams into transparent images for your notes.</p>
+      <p>Turn equations, circuit diagrams, and graphs into transparent images for your notes.</p>
     </section>
 
     <div class="modes" role="group" aria-label="Input type">
       <button type="button" data-mode="diagram" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-4 3 8 3-8 2 4h4"/></svg> Diagram</button>
       <button type="button" data-mode="equation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg> Equation</button>
+      <button type="button" data-mode="graph" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg> Graph</button>
     </div>
 
     <div class="workspace">
