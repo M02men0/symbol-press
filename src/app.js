@@ -29,15 +29,7 @@ const presets = {
     'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
   },
   graph: {
-    'Function plot': String.raw`\begin{tikzpicture}
-  \begin{axis}[
-    axis lines=middle, xlabel={$x$}, ylabel={$y$},
-    width=9cm, height=5.5cm, domain=-3:3, samples=81,
-    enlargelimits=0.12
-  ]
-    \addplot[thick] {x^2 - 2};
-  \end{axis}
-\end{tikzpicture}`,
+    'Function plot': functionPlot('x^2 - 2', -3, 3, -4, 9),
     'Scatter plot': String.raw`\begin{tikzpicture}
   \begin{axis}[
     xlabel={Time (s)}, ylabel={Distance (m)},
@@ -70,6 +62,8 @@ const modes = {
 
 const byId = id => document.getElementById(id);
 const source = byId('source');
+const functionForm = byId('function-form');
+const functionError = byId('function-error');
 const lines = byId('line-numbers');
 const preset = byId('preset');
 const stage = byId('stage');
@@ -98,6 +92,43 @@ let vector;
 let renderedSource;
 let output;
 let displayURL;
+
+function functionPlot(expression, xmin, xmax, ymin, ymax) {
+  return String.raw`\begin{tikzpicture}
+  \begin{axis}[
+    axis lines=box, xlabel={$x$}, ylabel={$y$}, grid=major,
+    width=9cm, height=5.5cm, samples=201, trig format plots=rad,
+    xmin=${xmin}, xmax=${xmax}, ymin=${ymin}, ymax=${ymax},
+    domain=${xmin}:${xmax}, enlargelimits=false, unbounded coords=jump
+  ]
+    \addplot[black, thick, no marks] {${expression}};
+  \end{axis}
+\end{tikzpicture}`;
+}
+
+function plotFunction(event) {
+  event.preventDefault();
+  const fields = functionForm.elements;
+  const expression = fields.expression.value.trim().replace(/^y\s*=\s*/i, '');
+  const [xmin, xmax, ymin, ymax] = ['xmin', 'xmax', 'ymin', 'ymax']
+    .map(name => fields[name].valueAsNumber);
+  const names = expression.match(/[a-z]+/gi) ?? [];
+  const allowedNames = /^(x|pi|e|sin|cos|tan|asin|acos|atan|sqrt|abs|exp|ln|log10|floor|ceil)$/;
+  let error = '';
+  if (!/^[0-9a-z+*/^(). \t-]+$/i.test(expression) || expression.includes('^^') || names.some(name => !allowedNames.test(name))) {
+    error = 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).';
+  } else if (!(xmin < xmax && ymin < ymax)) {
+    error = 'Each axis minimum must be less than its maximum.';
+  }
+  functionError.textContent = error;
+  functionError.hidden = !error;
+  if (error) return;
+
+  source.value = functionPlot(expression, xmin, xmax, ymin, ymax);
+  preset.value = 'Custom';
+  updateLineNumbers();
+  render();
+}
 
 function loadScript(path) {
   return new Promise((resolve, reject) => {
@@ -378,6 +409,7 @@ function changeMode(next) {
   if (mode === next) return;
   if (mode) drafts[mode] = { source: source.value, preset: preset.value };
   mode = next;
+  functionForm.hidden = mode !== 'graph';
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   byId('language').textContent = modes[mode].language;
   const names = Object.keys(presets[mode]);
@@ -388,6 +420,7 @@ function changeMode(next) {
   render();
 }
 
+functionForm.addEventListener('submit', plotFunction);
 for (const button of modeButtons) button.addEventListener('click', () => changeMode(button.dataset.mode));
 for (const button of inkButtons) button.addEventListener('click', () => {
   ink = button.dataset.ink;

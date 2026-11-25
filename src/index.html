@@ -33,6 +33,20 @@
           <label id="source-title" for="source">LaTeX source</label>
           <span class="language" id="language">CircuiTikZ</span>
         </div>
+        <form id="function-form" class="function-form" hidden>
+          <label for="function-expression">Function y =</label>
+          <input id="function-expression" name="expression" value="x^2 - 2" required maxlength="200"
+            spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="function-hint">
+          <p id="function-hint">Use x, explicit multiplication (2*x), and functions such as sin(x) or sqrt(x). Angles are in radians.</p>
+          <div class="axis-limits">
+            <label>x min <input type="number" name="xmin" value="-3" step="any" required></label>
+            <label>x max <input type="number" name="xmax" value="3" step="any" required></label>
+            <label>y min <input type="number" name="ymin" value="-4" step="any" required></label>
+            <label>y max <input type="number" name="ymax" value="9" step="any" required></label>
+          </div>
+          <button type="submit" class="button secondary">Plot function</button>
+          <p id="function-error" class="function-error" role="alert" hidden></p>
+        </form>
         <div class="preset-row">
           <label for="preset">Preset</label>
           <select id="preset" aria-label="Load a preset"></select>

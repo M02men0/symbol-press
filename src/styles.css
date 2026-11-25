@@ -12,10 +12,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, select, textarea { font: inherit; }
+button, select, textarea, input { font: inherit; }
 button, select { cursor: pointer; }
 button:disabled { cursor: default; opacity: .43; }
-button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .topbar { height: 68px; border-bottom: 1px solid #2c3441; padding: 0 max(24px, calc((100% - 1120px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 1.04rem; font-weight: 720; white-space: nowrap; }
@@ -37,6 +37,12 @@ main { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 47px 0 25
 .preset-row, .export-options { min-height: 54px; display: flex; align-items: center; gap: 10px; font-size: .875rem; color: #d7dce5; }
 .preset-row { padding: 0 19px; }
 select { min-height: 34px; background: #272f3c; color: #f3f1ec; border: 1px solid #414b5b; border-radius: 6px; padding: 4px 32px 4px 9px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23c7cfdd' stroke-width='1.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+.function-form { padding: 14px 19px; border-bottom: 1px solid var(--line); font-size: .875rem; }
+.function-form label { display: block; color: #d7dce5; }
+.function-form input { width: 100%; margin-top: 5px; padding: 8px; background: var(--code); color: #e3e9f3; border: 1px solid #414b5b; border-radius: 6px; font-family: var(--mono); }
+.function-form p { margin: 8px 0; color: var(--muted); line-height: 1.45; }
+.axis-limits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.function-form .function-error { color: #ffc0a8; }
 .code-box { display: grid; grid-template-columns: 44px minmax(0, 1fr); height: 290px; background: var(--code); border: 1px solid #333c4c; border-radius: 8px; margin: 0 19px; overflow: hidden; }
 .line-numbers, textarea { font: .875rem/1.65 var(--mono); padding: 14px 0; tab-size: 2; }
 .line-numbers { color: #909aaf; background: #171e28; text-align: right; padding-right: 10px; overflow: hidden; user-select: none; white-space: pre; }
