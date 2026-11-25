@@ -12,6 +12,8 @@ const instructions = `You create drawings for Symbol Press. Return one complete 
 For a follow-up, modify the supplied current drawing. Preserve its math, data, labels, colors and axis limits except for requested changes. For a new drawing, follow the new subject.
 Use equation for mathematical symbols, notation and formulas. Write bare MathJax TeX without dollar delimiters, document wrappers, HTML, hyperlinks or package imports.
 Use graph for function plots and data charts. Expressions use x, explicit multiplication, ^ for powers, radians, and ordinary PGF math such as sin, cos, sqrt, abs, exp or ln. Use finite axis limits that show the data. Use numeric positions and xTicks for category labels. Leave xTicks empty for automatic numeric ticks.
+Treat short graph names such as "sine wave" and "Gibbs phenomenon" as requests to plot them. For a sine wave, use the function expression sin(x). For a Gibbs demonstration, plot two square-wave series with the same amplitude and period. Use terms=0 for the ideal square wave and terms=8 for its Fourier partial sum unless the user specifies a different number of terms. Each series has type, amplitude, period, terms, label, color, and stroke. Terms counts odd sine harmonics and must be an integer from 0 to 32. Use amplitude=1, period=6.283185307179586, and y limits around -1.4 to 1.4 by default so the overshoot is visible.
+Use the square-wave series for square waves and their Fourier approximations instead of long expressions or lists of sampled points. Use plain text such as "pi" in labels when needed.
 Use diagram for electrical symbols. Place circuit parts with coordinates in cm. Use separate wires when needed.
 Graph and circuit labels are plain text. Use empty strings for unneeded labels. Use black ink unless color helps distinguish series or the user requests it.`;
 
@@ -23,7 +25,9 @@ const responseFormat = {
       target: 'draft-7',
       // Keep size checks server-side across providers with different schema keyword support.
       override({ jsonSchema }) {
-        for (const key of ['minLength', 'maxLength', 'minItems', 'maxItems']) delete jsonSchema[key];
+        for (const key of ['minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum']) {
+          delete jsonSchema[key];
+        }
       },
     }),
   },

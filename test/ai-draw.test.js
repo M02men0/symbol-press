@@ -62,3 +62,26 @@ test('graph validation checks axis order and plot syntax before building PGFPlot
   assert.equal(drawingSchema.safeParse({ ...line, series }).success, false);
   assert.match(drawingSource({ ...line, title: 'Gain & loss (5%)' }), /Gain \\& loss \(5\\%\)/);
 });
+
+test('Greek and malformed Unicode labels render as safe TeX', () => {
+  const source = drawingSource({
+    ...line, title: 'Phase − π',
+    xTicks: [{ value: 3.14, label: '2\u0003C0' }],
+  });
+  assert.ok(source.includes(String.raw`title={Phase - \ensuremath{\pi}}`));
+  assert.ok(source.includes(String.raw`xticklabels={{2\ensuremath{\pi}}}`));
+  assert.doesNotMatch(source, /\u0003|π|−/u);
+});
+
+test('Gibbs graphs include exact square-wave jumps and computed Fourier overshoot', () => {
+  const square = { type: 'square-wave', period: 2 * Math.PI, amplitude: 1, terms: 0, color: 'gray', stroke: 'dashed', label: 'Square wave' };
+  const graph = drawingSchema.parse({
+    ...line, series: [square, { ...square, terms: 8, color: 'blue', stroke: 'solid' }],
+  });
+  const source = drawingSource(graph);
+  assert.match(source, /\(-3,-1\) \(0,-1\) \(0,1\) \(3,1\)/);
+  const partialSum = source.split('coordinates {').at(-1).split('}')[0];
+  const values = Array.from(partialSum.matchAll(/\([^,]+,([^)]+)\)/g), match => Number(match[1]));
+  const peak = Math.max(...values);
+  assert.ok(peak > 1.17 && peak < 1.19);
+});
