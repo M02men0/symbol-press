@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import draw from '../api/draw.js';
+import { drawingSchema, drawingSource } from '../lib/ai-drawing.js';
+
+const line = {
+  kind: 'graph', title: '', xLabel: 'Time (s)', yLabel: 'Amplitude', grid: true,
+  xMin: -3, xMax: 3, yMin: -2, yMax: 2, xTicks: [],
+  series: [{ type: 'function', expression: 'sin(x)', label: '', color: 'black', stroke: 'solid' }],
+};
+
+async function request(input) {
+  const req = { method: 'POST', headers: { 'content-type': 'application/json' }, body: input };
+  const res = {
+    setHeader() {},
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+  };
+  return draw(req, res);
+}
+
+test('a follow-up sends the current drawing and returns a complete, renderable revision', async t => {
+  const previousKey = process.env.AI_GATEWAY_API_KEY;
+  process.env.AI_GATEWAY_API_KEY = 'test-only';
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
+    else process.env.AI_GATEWAY_API_KEY = previousKey;
+  });
+  const input = { prompt: 'Make the curve dashed.', current: line, recentRequests: ['Plot sine.'] };
+  const edited = { ...line, series: [{ ...line.series[0], stroke: 'dashed' }] };
+  const result = { description: 'A dashed sine wave.', drawing: edited };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
+    const body = JSON.parse(options.body);
+    assert.deepEqual(JSON.parse(body.messages.at(-1).content), input);
+    assert.equal(body.response_format.json_schema.strict, true);
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(result) } }] });
+  });
+  const response = await request(input);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body.drawing, edited);
+  assert.match(response.body.source, /dashed.*\{sin\(x\)\}/);
+  assert.match(response.body.source, /xmin=-3, xmax=3, ymin=-2, ymax=2/);
+});
+
+test('invalid prompts and incomplete drawing context are rejected before calling AI', async t => {
+  const gateway = t.mock.method(globalThis, 'fetch', () => { throw Error('Unexpected call'); });
+  for (const input of [
+    { prompt: ' ', current: null, recentRequests: [] },
+    { prompt: 'make it red', current: { kind: 'graph' }, recentRequests: [] },
+    { prompt: 'x'.repeat(1501), current: null, recentRequests: [] },
+  ]) {
+    assert.equal((await request(input)).statusCode, 400);
+  }
+  assert.equal(gateway.mock.callCount(), 0);
+});
+
+test('graph validation checks axis order and plot syntax before building PGFPlots source', () => {
+  assert.ok(drawingSchema.safeParse(line).success);
+  assert.equal(drawingSchema.safeParse({ ...line, xMax: line.xMin }).success, false);
+  const series = [{ ...line.series[0], expression: 'unrecognized(x)' }];
+  assert.equal(drawingSchema.safeParse({ ...line, series }).success, false);
+  assert.match(drawingSource({ ...line, title: 'Gain & loss (5%)' }), /Gain \\& loss \(5\\%\)/);
+});

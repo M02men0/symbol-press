@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
+  "functions": {
+    "api/draw.js": { "maxDuration": 45 }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist"
 }

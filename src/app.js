@@ -1,3 +1,6 @@
+import { createAiEditor } from './ai-editor.js';
+import { isPlotExpression } from './plot-expression.js';
+
 const presets = {
   diagram: {
     'NMOS transistor': String.raw`\begin{circuitikz}[line width=0.85pt]
@@ -92,6 +95,14 @@ let vector;
 let renderedSource;
 let output;
 let displayURL;
+const aiEditor = createAiEditor({
+  prepareDrawing, resetPreview: render,
+  displayDrawing(prepared, drawing) {
+    ++renderId;
+    presentDrawing(prepared, drawing);
+    say();
+  },
+});
 
 function functionPlot(expression, xmin, xmax, ymin, ymax) {
   return String.raw`\begin{tikzpicture}
@@ -112,10 +123,8 @@ function plotFunction(event) {
   const expression = fields.expression.value.trim().replace(/^y\s*=\s*/i, '');
   const [xmin, xmax, ymin, ymax] = ['xmin', 'xmax', 'ymin', 'ymax']
     .map(name => fields[name].valueAsNumber);
-  const names = expression.match(/[a-z]+/gi) ?? [];
-  const allowedNames = /^(x|pi|e|sin|cos|tan|asin|acos|atan|sqrt|abs|exp|ln|log10|floor|ceil)$/;
   let error = '';
-  if (!/^[0-9a-z+*/^(). \t-]+$/i.test(expression) || expression.includes('^^') || names.some(name => !allowedNames.test(name))) {
+  if (!isPlotExpression(expression)) {
     error = 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).';
   } else if (!(xmin < xmax && ymin < ymax)) {
     error = 'Each axis minimum must be less than its maximum.';
@@ -312,7 +321,7 @@ function updateDimensions() {
 
 function updateExportButtons() {
   for (const button of [copyButton, pngButton, svgButton]) {
-    button.disabled = !output || renderedSource !== source.value.trim();
+    button.disabled = !output || renderedSource !== currentDrawing()?.source;
   }
 }
 
@@ -333,36 +342,49 @@ function setOutput(blob) {
   message.hidden = true;
 }
 
+function currentDrawing() {
+  return mode === 'ai' ? aiEditor.current : { mode, source: source.value.trim() };
+}
+
+async function prepareDrawing(drawing) {
+  const result = await modes[drawing.mode].render(drawing.source);
+  try {
+    return await prepareSVG(result.svg, drawing.mode !== 'equation');
+  } finally {
+    result.container.remove();
+  }
+}
+
+function presentDrawing(prepared, drawing) {
+  vector = prepared;
+  renderedSource = drawing.source;
+  preview.alt = drawing.description || 'Rendered LaTeX';
+  setOutput(serializeVector());
+}
+
 async function render() {
   const job = ++renderId;
-  const currentMode = mode;
-  const value = source.value.trim();
+  const drawing = currentDrawing();
   vector = undefined;
   setOutput(null);
   say();
   renderButton.disabled = false;
-  if (!value) {
-    showMessage('Enter some LaTeX to get started.');
+  if (!drawing?.source) {
+    showMessage(mode === 'ai' ? 'Your AI drawing will appear here.' : 'Enter some LaTeX to get started.');
     return;
   }
   renderButton.disabled = true;
-  showMessage(modes[currentMode].progress);
-  let result;
+  showMessage(modes[drawing.mode].progress);
   try {
-    result = await modes[currentMode].render(value);
+    const prepared = await prepareDrawing(drawing);
     if (job !== renderId) return;
-    const prepared = await prepareSVG(result.svg, currentMode !== 'equation');
-    if (job !== renderId) return;
-    vector = prepared;
-    renderedSource = value;
-    setOutput(serializeVector());
-    if (value !== source.value.trim()) say('Source changed. Render again to update the preview.');
+    presentDrawing(prepared, drawing);
+    if (drawing.source !== currentDrawing()?.source) say('Source changed. Render again to update the preview.');
   } catch (error) {
     if (job !== renderId) return;
     showMessage('Rendering failed');
     say(error.message || 'The renderer stopped unexpectedly. Try Render again.', true);
   } finally {
-    result?.container.remove();
     if (job === renderId) renderButton.disabled = false;
   }
 }
@@ -390,7 +412,7 @@ async function makePNG({ blob, width, height }, ratio) {
   }
 }
 
-function download(blob, extension, fileMode = mode) {
+function download(blob, extension, fileMode = currentDrawing().mode) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -407,10 +429,17 @@ function updateLineNumbers() {
 
 function changeMode(next) {
   if (mode === next) return;
-  if (mode) drafts[mode] = { source: source.value, preset: preset.value };
+  if (mode === 'ai') aiEditor.cancel();
+  else if (mode) drafts[mode] = { source: source.value, preset: preset.value };
   mode = next;
+  byId('source-editor').hidden = mode === 'ai';
+  byId('ai-editor').hidden = mode !== 'ai';
   functionForm.hidden = mode !== 'graph';
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  if (mode === 'ai') {
+    render();
+    return;
+  }
   byId('language').textContent = modes[mode].language;
   const names = Object.keys(presets[mode]);
   preset.replaceChildren(...['Custom', ...names].map(name => new Option(name, name)));
@@ -455,7 +484,7 @@ renderButton.addEventListener('click', render);
 svgButton.addEventListener('click', () => download(output.blob, 'svg'));
 pngButton.addEventListener('click', async () => {
   try {
-    const fileMode = mode;
+    const fileMode = currentDrawing().mode;
     download(await makePNG(output, Number(scale.value)), 'png', fileMode);
     say('PNG downloaded.');
   } catch (error) {

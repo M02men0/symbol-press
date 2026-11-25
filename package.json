@@ -1,7 +1,13 @@
 {
   "name": "symbol-press",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/oidc": "4.0.9",
+    "zod": "4.6.7"
   }
 }
