@@ -1,4 +1,6 @@
 import { createAiEditor } from './ai-editor.js';
+import { createAxisFields } from './axis-fields.js';
+import { axisBoundsError, axisOptions, textLabel } from './graph-source.js';
 import { isPlotExpression } from './plot-expression.js';
 
 const presets = {
@@ -32,28 +34,23 @@ const presets = {
     'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
   },
   graph: {
-    'Function plot': functionPlot('x^2 - 2', -3, 3, -4, 9),
-    'Scatter plot': String.raw`\begin{tikzpicture}
-  \begin{axis}[
-    xlabel={Time (s)}, ylabel={Distance (m)},
-    width=9cm, height=5.5cm, enlargelimits=0.15
-  ]
-    \addplot[only marks, mark=*] coordinates {
+    'Function plot': { expression: 'x^2 - 2', xLabel: 'x', yLabel: 'y', xMin: -3, xMax: 3, yMin: -4, yMax: 9 },
+    'Scatter plot': {
+      xLabel: 'Time (s)', yLabel: 'Distance (m)',
+      options: [], xPadding: 0.15, yPadding: 0.15,
+      plot: String.raw`\addplot[only marks, mark=*] coordinates {
       (0,0) (1,1.3) (2,2.1) (3,3.6) (4,4.4) (5,6.2)
-    };
-  \end{axis}
-\end{tikzpicture}`,
-    'Bar chart': String.raw`\begin{tikzpicture}
-  \begin{axis}[
-    ybar, ymin=0, ymax=8, ylabel={Count},
-    width=9cm, height=5.5cm, enlarge x limits=0.25,
-    symbolic x coords={A,B,C,D}, xtick=data
-  ]
-    \addplot[fill=black, fill opacity=0.25] coordinates {
-      (A,3) (B,7) (C,5) (D,4)
-    };
-  \end{axis}
-\end{tikzpicture}`,
+    };`,
+      action: 'Plot scatter preset',
+    },
+    'Bar chart': {
+      xLabel: '', yLabel: 'Count', yMin: 0, yMax: 8,
+      options: ['ybar', 'xtick={0,1,2,3}, xticklabels={A,B,C,D}'], xPadding: 0.25, yPadding: 'false',
+      plot: String.raw`\addplot[fill=black, fill opacity=0.25] coordinates {
+      (0,3) (1,7) (2,5) (3,4)
+    };`,
+      action: 'Plot bar preset',
+    },
   },
 };
 
@@ -67,6 +64,8 @@ const byId = id => document.getElementById(id);
 const source = byId('source');
 const functionForm = byId('function-form');
 const functionError = byId('function-error');
+const graphAxes = createAxisFields(functionForm);
+let graphPreset;
 const lines = byId('line-numbers');
 const preset = byId('preset');
 const stage = byId('stage');
@@ -104,36 +103,60 @@ const aiEditor = createAiEditor({
   },
 });
 
-function functionPlot(expression, xmin, xmax, ymin, ymax) {
+function manualGraphSource(settings, expression) {
+  const options = ['width=9cm, height=5.5cm', ...axisOptions(settings, label =>
+    label === 'x' || label === 'y' ? `$${label}$` : textLabel(label))];
+  let plot = graphPreset.plot;
+  if (graphPreset.expression) {
+    options.push('grid=major, samples=201, trig format plots=rad, enlargelimits=false, unbounded coords=jump',
+      `domain=${settings.xMin}:${settings.xMax}`);
+    plot = String.raw`\addplot[black, thick, no marks] {${expression}};`;
+  } else {
+    options.push(
+      `enlarge x limits=${settings.xMin === undefined && settings.xMax === undefined ? graphPreset.xPadding : 'false'}`,
+      `enlarge y limits=${settings.yMin === undefined && settings.yMax === undefined ? graphPreset.yPadding : 'false'}`,
+      ...graphPreset.options,
+    );
+  }
   return String.raw`\begin{tikzpicture}
   \begin{axis}[
-    axis lines=box, xlabel={$x$}, ylabel={$y$}, grid=major,
-    width=9cm, height=5.5cm, samples=201, trig format plots=rad,
-    xmin=${xmin}, xmax=${xmax}, ymin=${ymin}, ymax=${ymax},
-    domain=${xmin}:${xmax}, enlargelimits=false, unbounded coords=jump
+    ${options.join(',\n    ')}
   ]
-    \addplot[black, thick, no marks] {${expression}};
+    ${plot}
   \end{axis}
 \end{tikzpicture}`;
 }
 
-function plotFunction(event) {
-  event.preventDefault();
-  const fields = functionForm.elements;
-  const expression = fields.expression.value.trim().replace(/^y\s*=\s*/i, '');
-  const [xmin, xmax, ymin, ymax] = ['xmin', 'xmax', 'ymin', 'ymax']
-    .map(name => fields[name].valueAsNumber);
-  let error = '';
-  if (!isPlotExpression(expression)) {
-    error = 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).';
-  } else if (!(xmin < xmax && ymin < ymax)) {
-    error = 'Each axis minimum must be less than its maximum.';
+function loadPreset(name) {
+  const selected = presets[mode][name];
+  if (mode !== 'graph') {
+    source.value = selected;
+    return;
   }
+
+  graphPreset = selected;
+  const input = functionForm.elements.expression;
+  byId('function-entry').hidden = !selected.expression;
+  input.disabled = !selected.expression;
+  input.value = selected.expression ?? '';
+  graphAxes.set(selected, Boolean(selected.expression));
+  byId('plot-graph').textContent = selected.action ?? 'Plot function';
+  functionError.hidden = true;
+  source.value = manualGraphSource(graphAxes.read(), input.value);
+}
+
+function plotGraph(event) {
+  event.preventDefault();
+  const settings = graphAxes.read();
+  const expression = functionForm.elements.expression.value.trim().replace(/^y\s*=\s*/i, '');
+  const error = graphPreset.expression && !isPlotExpression(expression)
+    ? 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).'
+    : axisBoundsError(settings);
   functionError.textContent = error;
   functionError.hidden = !error;
   if (error) return;
 
-  source.value = functionPlot(expression, xmin, xmax, ymin, ymax);
+  source.value = manualGraphSource(settings, expression);
   preset.value = 'Custom';
   updateLineNumbers();
   render();
@@ -444,12 +467,13 @@ function changeMode(next) {
   const names = Object.keys(presets[mode]);
   preset.replaceChildren(...['Custom', ...names].map(name => new Option(name, name)));
   preset.value = drafts[mode]?.preset ?? names[0];
-  source.value = drafts[mode]?.source ?? presets[mode][preset.value];
+  if (drafts[mode]) source.value = drafts[mode].source;
+  else loadPreset(preset.value);
   updateLineNumbers();
   render();
 }
 
-functionForm.addEventListener('submit', plotFunction);
+functionForm.addEventListener('submit', plotGraph);
 for (const button of modeButtons) button.addEventListener('click', () => changeMode(button.dataset.mode));
 for (const button of inkButtons) button.addEventListener('click', () => {
   ink = button.dataset.ink;
@@ -462,7 +486,7 @@ preset.addEventListener('change', () => {
     source.focus();
     return;
   }
-  source.value = presets[mode][preset.value];
+  loadPreset(preset.value);
   updateLineNumbers();
   render();
 });

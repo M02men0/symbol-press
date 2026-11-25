@@ -1,3 +1,6 @@
+import { createAxisFields } from './axis-fields.js';
+import { graphBoundsError, graphSource } from './graph-source.js';
+
 export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview }) {
   const byId = id => document.getElementById(id);
   const form = byId('ai-form');
@@ -6,6 +9,9 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
   const newButton = byId('ai-new');
   const history = byId('ai-history');
   const feedback = byId('ai-feedback');
+  const axisForm = byId('ai-axis-form');
+  const axisFeedback = byId('ai-axis-feedback');
+  const axes = createAxisFields(axisForm);
   const recentRequests = [];
   let current = null;
   let pending = null;
@@ -20,6 +26,8 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     byId('ai-source').hidden = !current;
     history.hidden = !current;
     newButton.hidden = !current && !pending;
+    axisForm.hidden = current?.mode !== 'graph';
+    axes.disabled = Boolean(pending);
   }
 
   function report(message = '', error = false) {
@@ -27,10 +35,24 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     feedback.classList.toggle('error', error);
   }
 
+  function reportAxes(message = '', error = false) {
+    axisFeedback.textContent = message;
+    axisFeedback.classList.toggle('graph-error', error);
+    axisFeedback.hidden = !message;
+  }
+
+  function showDrawing(prepared, candidate) {
+    current = candidate;
+    displayDrawing(prepared, candidate);
+    byId('ai-latex').textContent = candidate.source;
+    if (candidate.mode === 'graph') axes.set(candidate.drawing);
+  }
+
   function cancel() {
     pending?.abort();
     pending = null;
     report();
+    reportAxes();
     syncForm();
   }
 
@@ -53,6 +75,7 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     pending = job;
     syncForm();
     report(current ? 'Applying your edit…' : 'Creating your drawing…');
+    reportAxes();
     try {
       const response = await fetch('/api/draw', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: job.signal,
@@ -74,9 +97,7 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
       }
       if (pending !== job) return;
 
-      current = candidate;
-      displayDrawing(prepared, candidate);
-      byId('ai-latex').textContent = candidate.source;
+      showDrawing(prepared, candidate);
       addTurn(request, candidate.description);
       prompt.value = '';
       report('Drawing ready.');
@@ -84,6 +105,37 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
       if (pending === job) {
         report(error instanceof TypeError ? 'Could not reach the drawing service. Try again.' : error.message, true);
       }
+    } finally {
+      if (pending === job) {
+        pending = null;
+        syncForm();
+      }
+    }
+  });
+
+  axisForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (pending || current?.mode !== 'graph') return;
+    const drawing = { ...current.drawing, ...axes.read() };
+    const error = graphBoundsError(drawing);
+    if (error) {
+      reportAxes(error, true);
+      return;
+    }
+
+    const job = new AbortController();
+    pending = job;
+    syncForm();
+    reportAxes('Updating axes…');
+    try {
+      const candidate = { ...current, drawing, source: graphSource(drawing) };
+      const prepared = await prepareDrawing(candidate);
+      if (pending !== job) return;
+      showDrawing(prepared, candidate);
+      report();
+      reportAxes('Axes updated.');
+    } catch {
+      if (pending === job) reportAxes('The graph could not render with these axis settings.', true);
     } finally {
       if (pending === job) {
         pending = null;

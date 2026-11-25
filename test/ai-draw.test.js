@@ -4,7 +4,7 @@ import draw from '../api/draw.js';
 import { drawingSchema, drawingSource } from '../lib/ai-drawing.js';
 
 const line = {
-  kind: 'graph', title: '', xLabel: 'Time (s)', yLabel: 'Amplitude', grid: true,
+  kind: 'graph', title: '', axisLayout: 'box', xLabel: 'Time (s)', yLabel: 'Amplitude', grid: true,
   xMin: -3, xMax: 3, yMin: -2, yMax: 2, xTicks: [],
   series: [{ type: 'function', expression: 'sin(x)', label: '', color: 'black', stroke: 'solid' }],
 };
@@ -61,6 +61,19 @@ test('graph validation checks axis order and plot syntax before building PGFPlot
   const series = [{ ...line.series[0], expression: 'unrecognized(x)' }];
   assert.equal(drawingSchema.safeParse({ ...line, series }).success, false);
   assert.match(drawingSource({ ...line, title: 'Gain & loss (5%)' }), /Gain \\& loss \(5\\%\)/);
+});
+
+test('axis choices and edited labels reach the renderer, with box as the legacy default', () => {
+  const { axisLayout, ...legacy } = line;
+  assert.equal(drawingSchema.parse(legacy).axisLayout, 'box');
+  assert.match(drawingSource(legacy), /axis lines=box/);
+  for (const layout of ['middle', 'left', 'right', 'none']) {
+    const graph = drawingSchema.parse({ ...line, axisLayout: layout, xLabel: 'Phase π', yLabel: '' });
+    const source = drawingSource(graph);
+    assert.ok(source.includes('axis lines=' + layout));
+    assert.ok(source.includes('xlabel={Phase \\ensuremath{\\pi}}, ylabel={}'));
+  }
+  assert.equal(drawingSchema.safeParse({ ...line, axisLayout: 'invalid' }).success, false);
 });
 
 test('Greek and malformed Unicode labels render as safe TeX', () => {

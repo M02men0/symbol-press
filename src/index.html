@@ -34,24 +34,21 @@
           <label id="source-title" for="source">LaTeX source</label>
           <span class="language" id="language">CircuiTikZ</span>
         </div>
-        <form id="function-form" class="function-form" hidden>
-          <label for="function-expression">Function y =</label>
-          <input id="function-expression" name="expression" value="x^2 - 2" required maxlength="200"
-            spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="function-hint">
-          <p id="function-hint">Use x, explicit multiplication (2*x), and functions such as sin(x) or sqrt(x). Angles are in radians.</p>
-          <div class="axis-limits">
-            <label>x min <input type="number" name="xmin" value="-3" step="any" required></label>
-            <label>x max <input type="number" name="xmax" value="3" step="any" required></label>
-            <label>y min <input type="number" name="ymin" value="-4" step="any" required></label>
-            <label>y max <input type="number" name="ymax" value="9" step="any" required></label>
-          </div>
-          <button type="submit" class="button secondary">Plot function</button>
-          <p id="function-error" class="function-error" role="alert" hidden></p>
-        </form>
         <div class="preset-row">
           <label for="preset">Preset</label>
           <select id="preset" aria-label="Load a preset"></select>
         </div>
+        <form id="function-form" class="graph-form" hidden>
+          <div id="function-entry">
+            <label for="function-expression">Function y =</label>
+            <input id="function-expression" name="expression" required maxlength="200"
+              spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="function-hint">
+            <p id="function-hint">Use x, explicit multiplication (2*x), and functions such as sin(x) or sqrt(x). Angles are in radians.</p>
+          </div>
+          <fieldset data-axis-fields aria-label="Graph axes"></fieldset>
+          <button type="submit" class="button secondary" id="plot-graph">Plot function</button>
+          <p id="function-error" class="graph-error" role="alert" hidden></p>
+        </form>
         <div class="code-box">
           <div class="line-numbers" aria-hidden="true" id="line-numbers"></div>
           <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="source-hint"></textarea>
@@ -102,6 +99,11 @@
           </div>
           <div class="preview-meta"><span id="dimensions" aria-live="polite">—</span><span><i class="transparency" aria-hidden="true"></i> Transparent</span></div>
         </div>
+        <form id="ai-axis-form" class="graph-form" hidden>
+          <fieldset data-axis-fields aria-label="Graph axes"></fieldset>
+          <button type="submit" class="button secondary">Apply axes</button>
+          <p id="ai-axis-feedback" role="status" hidden></p>
+        </form>
         <div class="export-options">
           <label for="scale">PNG scale</label>
           <select id="scale"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>
@@ -115,6 +117,33 @@
     </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
   </main>
+  <template id="axis-fields-template">
+    <label class="axis-layout">Axis layout
+      <select name="axisLayout">
+        <option value="box">Box</option>
+        <option value="middle">Middle (cross at zero)</option>
+        <option value="left">Bottom and left</option>
+        <option value="right">Top and right</option>
+        <option value="none">No axes</option>
+      </select>
+    </label>
+    <div class="axis-labels">
+      <label>X label <input name="xLabel" maxlength="90"></label>
+      <label>Y label <input name="yLabel" maxlength="90"></label>
+    </div>
+    <div class="axis-ranges">
+      <div class="axis-range" role="group" aria-label="X range">
+        <input type="number" name="xMin" aria-label="X minimum" placeholder="Auto" step="any">
+        <span aria-hidden="true">&lt; X &lt;</span>
+        <input type="number" name="xMax" aria-label="X maximum" placeholder="Auto" step="any">
+      </div>
+      <div class="axis-range" role="group" aria-label="Y range">
+        <input type="number" name="yMin" aria-label="Y minimum" placeholder="Auto" step="any">
+        <span aria-hidden="true">&lt; Y &lt;</span>
+        <input type="number" name="yMax" aria-label="Y maximum" placeholder="Auto" step="any">
+      </div>
+    </div>
+  </template>
   <div class="render-host" id="render-host" aria-hidden="true"></div>
 </body>
 </html>
