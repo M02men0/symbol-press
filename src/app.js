@@ -1,58 +1,8 @@
 import { createAiEditor } from './ai-editor.js';
 import { createAxisFields } from './axis-fields.js';
-import { axisBoundsError, axisOptions, textLabel } from './graph-source.js';
+import { axisBoundsError, axisOptions, graphBoundsError, graphSource, textLabel } from './graph-source.js';
 import { isPlotExpression } from './plot-expression.js';
-
-const presets = {
-  diagram: {
-    'NMOS transistor': String.raw`\begin{circuitikz}[line width=0.85pt]
-  \node[nmos] (Q) at (0,0) {};
-  \draw (Q.G) -- ++(-0.65,0) node[left] {$G$};
-  \draw (Q.D) -- ++(0,0.55) node[above] {$D$};
-  \draw (Q.S) -- ++(0,-0.55) node[below] {$S$};
-  \node[right=0.4cm] at (Q) {$Q_1$};
-\end{circuitikz}`,
-    Resistor: String.raw`\begin{circuitikz}[american, line width=0.85pt]
-  \draw (0,0) to[R, l=$R_1$, o-o] (3,0);
-\end{circuitikz}`,
-    'Op-amp': String.raw`\begin{circuitikz}[line width=0.85pt]
-  \node[op amp] (A) at (0,0) {};
-  \draw (A.+) -- ++(-0.55,0) node[left] {$V_+$};
-  \draw (A.-) -- ++(-0.55,0) node[left] {$V_-$};
-  \draw (A.out) -- ++(0.55,0) node[right] {$V_{out}$};
-\end{circuitikz}`,
-    'Block diagram': String.raw`\begin{tikzpicture}[>=Stealth, thick]
-  \node[draw, rounded corners, minimum height=0.8cm] (A) {Input};
-  \node[draw, rounded corners, minimum height=0.8cm, right=1.2cm of A] (B) {Output};
-  \draw[->] (A) -- node[above] {$x(t)$} (B);
-\end{tikzpicture}`,
-  },
-  equation: {
-    "Euler’s method": String.raw`y_{n+1} = y_n + h\,f(x_n,y_n)`,
-    'MOSFET current': String.raw`I_D = \frac{1}{2}k_n(V_{GS}-V_{TN})^2(1+\lambda V_{DS})`,
-    Matrix: String.raw`\begin{bmatrix} a & b \\ c & d \end{bmatrix}`,
-    'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
-  },
-  graph: {
-    'Function plot': { expression: 'x^2 - 2', xLabel: 'x', yLabel: 'y', xMin: -3, xMax: 3, yMin: -4, yMax: 9 },
-    'Scatter plot': {
-      xLabel: 'Time (s)', yLabel: 'Distance (m)',
-      options: [], xPadding: 0.15, yPadding: 0.15,
-      plot: String.raw`\addplot[only marks, mark=*] coordinates {
-      (0,0) (1,1.3) (2,2.1) (3,3.6) (4,4.4) (5,6.2)
-    };`,
-      action: 'Plot scatter preset',
-    },
-    'Bar chart': {
-      xLabel: '', yLabel: 'Count', yMin: 0, yMax: 8,
-      options: ['ybar', 'xtick={0,1,2,3}, xticklabels={A,B,C,D}'], xPadding: 0.25, yPadding: 'false',
-      plot: String.raw`\addplot[fill=black, fill opacity=0.25] coordinates {
-      (0,3) (1,7) (2,5) (3,4)
-    };`,
-      action: 'Plot bar preset',
-    },
-  },
-};
+import { presetGroups } from './presets.js';
 
 const modes = {
   diagram: { language: 'TikZ / CircuiTikZ', progress: 'Compiling diagram…', render: value => renderTikz(value, 'circuitikz', 'TikZ or CircuiTikZ') },
@@ -66,6 +16,7 @@ const functionForm = byId('function-form');
 const functionError = byId('function-error');
 const graphAxes = createAxisFields(functionForm);
 let graphPreset;
+let availablePresets;
 const lines = byId('line-numbers');
 const preset = byId('preset');
 const stage = byId('stage');
@@ -104,6 +55,7 @@ const aiEditor = createAiEditor({
 });
 
 function manualGraphSource(settings, expression) {
+  if (graphPreset.series) return graphSource({ ...graphPreset, ...settings });
   const options = ['width=9cm, height=5.5cm', ...axisOptions(settings, label =>
     label === 'x' || label === 'y' ? `$${label}$` : textLabel(label))];
   let plot = graphPreset.plot;
@@ -128,7 +80,7 @@ function manualGraphSource(settings, expression) {
 }
 
 function loadPreset(name) {
-  const selected = presets[mode][name];
+  const selected = availablePresets[name];
   if (mode !== 'graph') {
     source.value = selected;
     return;
@@ -139,7 +91,7 @@ function loadPreset(name) {
   byId('function-entry').hidden = !selected.expression;
   input.disabled = !selected.expression;
   input.value = selected.expression ?? '';
-  graphAxes.set(selected, Boolean(selected.expression));
+  graphAxes.set(selected, Boolean(selected.expression || selected.series));
   byId('plot-graph').textContent = selected.action ?? 'Plot function';
   functionError.hidden = true;
   source.value = manualGraphSource(graphAxes.read(), input.value);
@@ -149,9 +101,10 @@ function plotGraph(event) {
   event.preventDefault();
   const settings = graphAxes.read();
   const expression = functionForm.elements.expression.value.trim().replace(/^y\s*=\s*/i, '');
-  const error = graphPreset.expression && !isPlotExpression(expression)
-    ? 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).'
-    : axisBoundsError(settings);
+  let error = graphPreset.series ? graphBoundsError({ ...graphPreset, ...settings }) : axisBoundsError(settings);
+  if (graphPreset.expression && !isPlotExpression(expression)) {
+    error = 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).';
+  }
   functionError.textContent = error;
   functionError.hidden = !error;
   if (error) return;
@@ -464,9 +417,15 @@ function changeMode(next) {
     return;
   }
   byId('language').textContent = modes[mode].language;
-  const names = Object.keys(presets[mode]);
-  preset.replaceChildren(...['Custom', ...names].map(name => new Option(name, name)));
-  preset.value = drafts[mode]?.preset ?? names[0];
+  const groups = presetGroups[mode];
+  availablePresets = Object.assign({}, ...Object.values(groups));
+  preset.replaceChildren(new Option('Custom', 'Custom'), ...Object.entries(groups).map(([label, entries]) => {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    group.append(...Object.keys(entries).map(name => new Option(name, name)));
+    return group;
+  }));
+  preset.value = drafts[mode]?.preset ?? preset.options[1].value;
   if (drafts[mode]) source.value = drafts[mode].source;
   else loadPreset(preset.value);
   updateLineNumbers();
