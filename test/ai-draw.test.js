@@ -4,7 +4,7 @@ import draw from '../api/draw.js';
 import { drawingSchema, drawingSource } from '../lib/ai-drawing.js';
 
 const line = {
-  kind: 'graph', title: '', axisLayout: 'box', xLabel: 'Time (s)', yLabel: 'Amplitude', grid: true,
+  kind: 'graph', title: '', axisLayout: 'box', legend: 'auto', xLabel: 'Time (s)', yLabel: 'Amplitude', grid: true,
   xMin: -3, xMax: 3, yMin: -2, yMax: 2, xTicks: [],
   series: [{ type: 'function', expression: 'sin(x)', label: '', color: 'black', stroke: 'solid' }],
 };
@@ -108,4 +108,16 @@ test('generated legends are placed below the plot when series have labels', () =
   assert.match(drawingSource({ ...line, series: [sine, cosine] }), /anchor=north, yshift=-28pt/);
   assert.match(source, /\\addlegendentry\{cos\(x\)\}/);
   assert.doesNotMatch(drawingSource(line), /legend style|addlegendentry/);
+});
+
+test('legend settings can show unlabeled series at the right or hide existing entries', () => {
+  const { legend, ...legacy } = line;
+  assert.equal(drawingSchema.parse(legacy).legend, 'auto');
+  const right = drawingSource({ ...legacy, legend: 'right' });
+  assert.match(right, /axis description cs:1,0\.5\)}, anchor=west/);
+  assert.ok(right.includes(String.raw`\addlegendentry{y = sin(x)}`));
+
+  const hidden = drawingSource({ ...line, legend: 'none', series: [{ ...line.series[0], label: 'Sine' }] });
+  assert.doesNotMatch(hidden, /legend style|addlegendentry/);
+  assert.match(hidden, /\{sin\(x\)\}/);
 });

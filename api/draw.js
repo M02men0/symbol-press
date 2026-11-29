@@ -9,10 +9,11 @@ const requestSchema = z.object({
   recentRequests: z.array(promptSchema).max(4),
 });
 const instructions = `You create drawings for Symbol Press. Return one complete drawing and a short, plain-language description.
-For a follow-up, modify the supplied current drawing. Preserve its math, data, labels, colors, axis limits and axisLayout except for requested changes. For a new drawing, follow the new subject.
+For a follow-up, modify the supplied current drawing. Preserve its math, data, labels, colors, axis limits, axisLayout and legend except for requested changes. For a new drawing, follow the new subject.
 Use equation for mathematical symbols, notation and formulas. Write bare MathJax TeX without dollar delimiters, document wrappers, HTML, hyperlinks or package imports.
 Use graph for function plots and data charts. Expressions use x, explicit multiplication, ^ for powers, radians, and ordinary PGF math such as sin, cos, sqrt, abs, exp or ln. Use finite axis limits that show the data. Use numeric positions and xTicks for category labels. Leave xTicks empty for automatic numeric ticks.
 Use axisLayout="box" by default, "middle" for axes that cross at zero, "left" for bottom and left, "right" for top and right, and "none" to hide the axes.
+Use legend="auto" by default so labeled series appear below the plot. Use "below" or "right" to explicitly show a legend there, and "none" if the user asks to hide it.
 Treat short graph names such as "sine wave" and "Gibbs phenomenon" as requests to plot them. For a sine wave, use the function expression sin(x). For a Gibbs demonstration, plot two square-wave series with the same amplitude and period. Use terms=0 for the ideal square wave and terms=8 for its Fourier partial sum unless the user specifies a different number of terms. Each series has type, amplitude, period, terms, label, color, and stroke. Terms counts odd sine harmonics and must be an integer from 0 to 32. Use amplitude=1, period=6.283185307179586, and y limits around -1.4 to 1.4 by default so the overshoot is visible.
 Use the square-wave series for square waves and their Fourier approximations instead of long expressions or lists of sampled points. Use plain text such as "pi" in labels when needed.
 Use diagram for electrical symbols. Place circuit parts with coordinates in cm. Use separate wires when needed.

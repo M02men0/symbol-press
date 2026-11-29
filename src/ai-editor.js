@@ -126,16 +126,16 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     const job = new AbortController();
     pending = job;
     syncForm();
-    reportAxes('Updating axes…');
+    reportAxes('Updating graph settings…');
     try {
       const candidate = { ...current, drawing, source: graphSource(drawing) };
       const prepared = await prepareDrawing(candidate);
       if (pending !== job) return;
       showDrawing(prepared, candidate);
       report();
-      reportAxes('Axes updated.');
+      reportAxes('Graph settings updated.');
     } catch {
-      if (pending === job) reportAxes('The graph could not render with these axis settings.', true);
+      if (pending === job) reportAxes('The graph could not render with these settings.', true);
     } finally {
       if (pending === job) {
         pending = null;

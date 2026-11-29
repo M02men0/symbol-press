@@ -1,6 +1,6 @@
 import { createAiEditor } from './ai-editor.js';
 import { createAxisFields } from './axis-fields.js';
-import { axisBoundsError, axisOptions, graphBoundsError, graphSource, textLabel } from './graph-source.js';
+import { axisBoundsError, axisOptions, graphBoundsError, graphSource, legendOptions, textLabel } from './graph-source.js';
 import { isPlotExpression } from './plot-expression.js';
 import { presetGroups } from './presets.js';
 
@@ -69,6 +69,11 @@ function manualGraphSource(settings, expression) {
       `enlarge y limits=${settings.yMin === undefined && settings.yMax === undefined ? graphPreset.yPadding : 'false'}`,
       ...graphPreset.options,
     );
+  }
+  if (settings.legend === 'below' || settings.legend === 'right') {
+    const label = graphPreset.expression ? `y = ${expression}` : graphPreset.yLabel || 'Series 1';
+    options.push(...legendOptions(settings, [label]));
+    plot += `\n    \\addlegendentry{${textLabel(label)}}`;
   }
   return String.raw`\begin{tikzpicture}
   \begin{axis}[

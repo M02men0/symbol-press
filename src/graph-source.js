@@ -1,4 +1,5 @@
 export const axisLayouts = ['box', 'middle', 'left', 'right', 'none'];
+export const legendPlacements = ['auto', 'below', 'right', 'none'];
 
 export function axisBoundsError({ xMin, xMax, yMin, yMax }) {
   if (xMin !== undefined && xMax !== undefined && xMin >= xMax) return 'X minimum must be less than X maximum.';
@@ -87,39 +88,59 @@ function squareWavePoints({ amplitude, period, terms }, xMin, xMax) {
   });
 }
 
+export function legendOptions({ legend = 'auto', axisLayout = 'box', yMin, yMax }, labels) {
+  const entries = labels.filter(Boolean);
+  if (legend === 'none' || !entries.length) return [];
+
+  if (legend === 'right') {
+    const gap = axisLayout === 'right' ? 36 : 10;
+    return [
+      'legend columns=1, legend cell align=left',
+      `legend style={at={(axis description cs:1,0.5)}, anchor=west, xshift=${gap}pt, draw=none, fill=none}`,
+    ];
+  }
+
+  // Reserve space for tick labels when the x-axis is at or near the bottom.
+  const bottomLabels = axisLayout === 'box' || axisLayout === 'left' ||
+    (axisLayout === 'middle' && (yMin === undefined || yMax === undefined || yMin + 0.15 * (yMax - yMin) > 0));
+  const gap = bottomLabels ? 28 : 8;
+  const columns = entries.every(label => label.length <= 24) ? 2 : 1;
+  return [
+    `legend columns=${columns}, legend cell align=left`,
+    `legend style={at={(axis description cs:0.5,0)}, anchor=north, yshift=-${gap}pt, draw=none, fill=none}`,
+  ];
+}
+
+function seriesLegendLabel(plot, index, legend) {
+  if (legend === 'none') return '';
+  if (plot.label || legend === 'auto') return plot.label;
+  return plot.type === 'function' ? `y = ${plot.expression}` : `Series ${index + 1}`;
+}
+
 export function graphSource(drawing) {
-  const { xMin, xMax, yMin, yMax, xTicks, axisLayout = 'box' } = drawing;
+  const { xMin, xMax, xTicks, legend = 'auto' } = drawing;
+  const legendLabels = drawing.series.map((plot, index) => seriesLegendLabel(plot, index, legend));
   const options = [
     'width=9cm, height=5.5cm, enlargelimits=false',
     ...axisOptions(drawing),
+    ...legendOptions(drawing, legendLabels),
     `domain=${xMin}:${xMax}, samples=161, trig format plots=rad, unbounded coords=jump`,
     `grid=${drawing.grid ? 'major' : 'none'}, title={${textLabel(drawing.title)}}`,
   ];
-  const legendLabels = drawing.series.map(plot => plot.label).filter(Boolean);
-  if (legendLabels.length) {
-    const columns = legendLabels.every(label => label.length <= 24) ? 2 : 1;
-    // Reserve space for tick labels when the x-axis is at or near the bottom.
-    const bottomLabels = axisLayout === 'box' || axisLayout === 'left' ||
-      (axisLayout === 'middle' && yMin + 0.15 * (yMax - yMin) > 0);
-    const gap = bottomLabels ? 28 : 8;
-    options.push(
-      `legend columns=${columns}, legend cell align=left`,
-      `legend style={at={(axis description cs:0.5,0)}, anchor=north, yshift=-${gap}pt, draw=none, fill=none}`,
-    );
-  }
   if (xTicks.length) {
     options.push(`xtick={${xTicks.map(tick => tick.value).join(',')}}`,
       `xticklabels={${xTicks.map(tick => `{${textLabel(tick.label)}}`).join(',')}}`);
   }
-  const commands = drawing.series.map(plot => {
+  const commands = drawing.series.map((plot, index) => {
     const styles = { function: 'no marks', 'square-wave': 'no marks', line: 'no marks', scatter: 'only marks, mark=*', bar: 'ybar' };
     const plotStyle = [styles[plot.type], 'thick', plot.color, plot.stroke];
     if (plot.type === 'bar') plotStyle.push(`fill=${plot.color}, fill opacity=0.4`);
-    if (!plot.label) plotStyle.push('forget plot');
+    const label = legendLabels[index];
+    if (!label && (legend !== 'none' || !plot.label)) plotStyle.push('forget plot');
     const points = plot.type === 'square-wave' ? squareWavePoints(plot, xMin, xMax) : plot.points;
     const data = plot.type === 'function' ? `{${plot.expression}}` : `coordinates {${points.map(coordinate).join(' ')}}`;
-    const legend = plot.label ? `\n    \\addlegendentry{${textLabel(plot.label)}}` : '';
-    return `    \\addplot[${plotStyle.join(', ')}] ${data};${legend}`;
+    const entry = label ? `\n    \\addlegendentry{${textLabel(label)}}` : '';
+    return `    \\addplot[${plotStyle.join(', ')}] ${data};${entry}`;
   });
   return `\\begin{tikzpicture}
   \\begin{axis}[

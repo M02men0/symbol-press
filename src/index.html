@@ -45,7 +45,10 @@
               spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="function-hint">
             <p id="function-hint">Use x, explicit multiplication (2*x), and functions such as sin(x) or sqrt(x). Angles are in radians.</p>
           </div>
-          <fieldset data-axis-fields aria-label="Graph axes"></fieldset>
+          <details class="graph-advanced">
+            <summary>Advanced</summary>
+            <fieldset data-axis-fields aria-label="Graph settings"></fieldset>
+          </details>
           <button type="submit" class="button secondary" id="plot-graph">Plot function</button>
           <p id="function-error" class="graph-error" role="alert" hidden></p>
         </form>
@@ -100,13 +103,17 @@
           <div class="preview-meta"><span id="dimensions" aria-live="polite">—</span><span><i class="transparency" aria-hidden="true"></i> Transparent</span></div>
         </div>
         <form id="ai-axis-form" class="graph-form" hidden>
-          <fieldset data-axis-fields aria-label="Graph axes"></fieldset>
-          <button type="submit" class="button secondary">Apply axes</button>
-          <p id="ai-axis-feedback" role="status" hidden></p>
+          <details class="graph-advanced">
+            <summary>Advanced</summary>
+            <fieldset data-axis-fields aria-label="Graph settings">
+              <button type="submit" class="button secondary">Apply settings</button>
+              <p id="ai-axis-feedback" role="status" hidden></p>
+            </fieldset>
+          </details>
         </form>
         <div class="export-options">
           <label for="scale">PNG scale</label>
-          <select id="scale"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>
+          <select id="scale" class="select-menu"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>
           <button type="button" class="link-button" id="download-svg" disabled>Download SVG</button>
         </div>
         <div class="output-footer">
@@ -118,15 +125,25 @@
     <p id="status" class="status" role="status" aria-live="polite"></p>
   </main>
   <template id="axis-fields-template">
-    <label class="axis-layout">Axis layout
-      <select name="axisLayout" class="select-menu">
-        <option value="box"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1"/></svg>Box</option>
-        <option value="middle"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-7 7V3"/></svg>Middle (cross at zero)</option>
-        <option value="left"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12h14"/></svg>Bottom and left</option>
-        <option value="right"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12"/></svg>Top and right</option>
-        <option value="none"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1" stroke-dasharray="2 2"/><path d="M3 17 17 3"/></svg>No axes</option>
-      </select>
-    </label>
+    <div class="graph-selects">
+      <label>Axis layout
+        <select name="axisLayout" class="select-menu">
+          <option value="box"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1"/></svg>Box</option>
+          <option value="middle"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-7 7V3"/></svg>Middle (cross at zero)</option>
+          <option value="left"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12h14"/></svg>Bottom and left</option>
+          <option value="right"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12"/></svg>Top and right</option>
+          <option value="none"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1" stroke-dasharray="2 2"/><path d="M3 17 17 3"/></svg>No axes</option>
+        </select>
+      </label>
+      <label>Legend
+        <select name="legend" class="select-menu">
+          <option value="auto">Automatic</option>
+          <option value="below">Below plot</option>
+          <option value="right">Right of plot</option>
+          <option value="none">Hidden</option>
+        </select>
+      </label>
+    </div>
     <div class="axis-labels">
       <label>X label <input name="xLabel" maxlength="90"></label>
       <label>Y label <input name="yLabel" maxlength="90"></label>
