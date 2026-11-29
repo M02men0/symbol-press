@@ -434,9 +434,9 @@ function syncDiagramLabels() {
 
 function changeMode(next) {
   if (mode === next) return;
-  if (mode === 'ai') aiEditor.cancel();
-  else if (mode) drafts[mode] = { source: source.value, preset: preset.value };
+  if (mode && mode !== 'ai') drafts[mode] = { source: source.value, preset: preset.value };
   mode = next;
+  aiEditor.setActive(mode === 'ai');
   byId('source-editor').hidden = mode === 'ai';
   byId('ai-editor').hidden = mode !== 'ai';
   functionForm.hidden = mode !== 'graph';

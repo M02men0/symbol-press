@@ -19,6 +19,7 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
   const axes = createAxisFields(settingsForm);
   const diagramLabels = createDiagramLabelFields(settingsForm, 90);
   const recentRequests = [];
+  let active = false;
   let current = null;
   let pending = null;
 
@@ -34,7 +35,7 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     newButton.hidden = !current && !pending;
     const isGraph = current?.mode === 'graph';
     const isDiagram = current?.mode === 'diagram';
-    settingsForm.hidden = !isGraph && !isDiagram;
+    settingsForm.hidden = !active || (!isGraph && !isDiagram);
     axisFieldset.hidden = !isGraph;
     axes.disabled = !isGraph || Boolean(pending);
     diagramFieldset.hidden = !isDiagram;
@@ -196,5 +197,13 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
       form.requestSubmit();
     }
   });
-  return { get current() { return current; }, cancel };
+  return {
+    get current() { return current; },
+    setActive(value) {
+      if (active === value) return;
+      active = value;
+      if (active) syncForm();
+      else cancel();
+    },
+  };
 }
