@@ -220,6 +220,7 @@ async function renderEquation(value) {
   const container = await window.MathJax.tex2svgPromise(tex, { display: true });
   const error = container.querySelector('[data-mjx-error]');
   if (error) throw new Error(error.getAttribute('data-mjx-error'));
+  container.style.fontSize = '40px';
   host.append(container);
   return { svg: container.querySelector('svg'), container };
 }
@@ -254,7 +255,7 @@ async function prepareSVG(original, usesTikz) {
     throw new Error('The drawing is empty. Add a visible symbol and render again.');
   }
   const svg = original.cloneNode(true);
-  const padding = 8;
+  const padding = usesTikz ? 8 : 4;
   const padX = padding * width / rendered.width;
   const padY = padding * height / rendered.height;
   svg.setAttribute('viewBox', `${x - padX} ${y - padY} ${width + 2 * padX} ${height + 2 * padY}`);
