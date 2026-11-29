@@ -36,7 +36,7 @@
         </div>
         <div class="preset-row">
           <label for="preset">Preset</label>
-          <select id="preset" aria-label="Load a preset"></select>
+          <select id="preset" class="select-menu" aria-label="Load a preset"></select>
         </div>
         <form id="function-form" class="graph-form" hidden>
           <div id="function-entry">
@@ -119,12 +119,12 @@
   </main>
   <template id="axis-fields-template">
     <label class="axis-layout">Axis layout
-      <select name="axisLayout">
-        <option value="box">Box</option>
-        <option value="middle">Middle (cross at zero)</option>
-        <option value="left">Bottom and left</option>
-        <option value="right">Top and right</option>
-        <option value="none">No axes</option>
+      <select name="axisLayout" class="select-menu">
+        <option value="box"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1"/></svg>Box</option>
+        <option value="middle"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-7 7V3"/></svg>Middle (cross at zero)</option>
+        <option value="left"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12h14"/></svg>Bottom and left</option>
+        <option value="right"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12"/></svg>Top and right</option>
+        <option value="none"><svg class="axis-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1" stroke-dasharray="2 2"/><path d="M3 17 17 3"/></svg>No axes</option>
       </select>
     </label>
     <div class="axis-labels">
@@ -142,6 +142,12 @@
         <span aria-hidden="true">&lt; Y &lt;</span>
         <input type="number" name="yMax" aria-label="Y maximum" placeholder="Auto" step="any">
       </div>
+    </div>
+  </template>
+  <template id="range-stepper-template">
+    <div class="range-stepper">
+      <button type="button" data-step="1" tabindex="-1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7.5 3-3 3 3"/></svg></button>
+      <button type="button" data-step="-1" tabindex="-1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
     </div>
   </template>
   <div class="render-host" id="render-host" aria-hidden="true"></div>
