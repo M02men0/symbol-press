@@ -16,7 +16,9 @@ const byId = id => document.getElementById(id);
 const source = byId('source');
 const functionForm = byId('function-form');
 const functionError = byId('function-error');
-const graphAxes = createAxisFields(functionForm);
+const graphSettingsForm = byId('graph-settings-form');
+const graphSettingsError = byId('graph-settings-error');
+const graphAxes = createAxisFields(graphSettingsForm);
 const diagramForm = byId('diagram-label-form');
 const diagramFields = createDiagramLabelFields(diagramForm);
 let labelEdits = [];
@@ -106,20 +108,28 @@ function loadPreset(name) {
   graphAxes.set(selected, Boolean(selected.expression || selected.series));
   byId('plot-graph').textContent = selected.action ?? 'Plot function';
   functionError.hidden = true;
+  graphSettingsError.hidden = true;
   source.value = manualGraphSource(graphAxes.read(), input.value);
 }
 
 function plotGraph(event) {
   event.preventDefault();
+  functionError.hidden = true;
+  graphSettingsError.hidden = true;
+  if (!functionForm.reportValidity() || !graphSettingsForm.reportValidity()) return;
+
   const settings = graphAxes.read();
   const expression = functionForm.elements.expression.value.trim().replace(/^y\s*=\s*/i, '');
   let error = graphPreset.series ? graphBoundsError({ ...graphPreset, ...settings }) : axisBoundsError(settings);
   if (graphPreset.expression && !isPlotExpression(expression)) {
     error = 'Enter a function such as x^2 - 2, 2*x + 1, or sin(x).';
   }
-  functionError.textContent = error;
-  functionError.hidden = !error;
-  if (error) return;
+  if (error) {
+    const feedback = event.currentTarget === functionForm ? functionError : graphSettingsError;
+    feedback.textContent = error;
+    feedback.hidden = false;
+    return;
+  }
 
   source.value = manualGraphSource(settings, expression);
   preset.value = 'Custom';
@@ -430,6 +440,7 @@ function changeMode(next) {
   byId('source-editor').hidden = mode === 'ai';
   byId('ai-editor').hidden = mode !== 'ai';
   functionForm.hidden = mode !== 'graph';
+  graphSettingsForm.hidden = mode !== 'graph';
   diagramForm.hidden = mode !== 'diagram';
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   if (mode === 'ai') {
@@ -455,6 +466,7 @@ function changeMode(next) {
 }
 
 functionForm.addEventListener('submit', plotGraph);
+graphSettingsForm.addEventListener('submit', plotGraph);
 diagramForm.addEventListener('submit', event => {
   event.preventDefault();
   source.value = editDiagramLabels(source.value, labelEdits, diagramFields.read());

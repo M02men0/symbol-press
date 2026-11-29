@@ -47,10 +47,6 @@
           </div>
           <button type="submit" class="button secondary" id="plot-graph">Plot function</button>
           <p id="function-error" class="graph-error" role="alert" hidden></p>
-          <details class="graph-advanced">
-            <summary>Advanced</summary>
-            <fieldset data-axis-fields aria-label="Graph settings"></fieldset>
-          </details>
         </form>
         <div class="code-box">
           <div class="line-numbers" aria-hidden="true" id="line-numbers"></div>
@@ -61,16 +57,6 @@
           <span class="shortcut"><kbd id="modifier">Ctrl</kbd> <kbd>Enter</kbd></span>
           <span class="sr" id="source-hint">Use Control or Command plus Enter to render.</span>
         </div>
-        <form id="diagram-label-form" class="graph-form" hidden>
-          <details class="graph-advanced">
-            <summary>Advanced</summary>
-            <fieldset aria-label="Diagram labels">
-              <div class="diagram-label-fields" data-diagram-labels></div>
-              <p data-labels-empty hidden>Add a node or component label in the LaTeX source to edit it here.</p>
-              <button type="submit" class="button secondary" hidden>Apply labels</button>
-            </fieldset>
-          </details>
-        </form>
       </section>
 
       <section class="panel" id="ai-editor" aria-labelledby="ai-title" hidden>
@@ -90,19 +76,6 @@
           <button type="submit" class="button primary" id="ai-submit" disabled>Generate</button>
           <p id="ai-hint">Your requests and current drawing go to Vercel AI Gateway.</p>
           <p id="ai-feedback" role="status"></p>
-        </form>
-        <form id="ai-settings-form" class="graph-form" hidden>
-          <details class="graph-advanced">
-            <summary>Advanced</summary>
-            <fieldset data-axis-fields aria-label="Graph settings"></fieldset>
-            <fieldset data-ai-diagram-fields aria-label="Diagram labels" hidden>
-              <div class="diagram-label-fields" data-diagram-labels></div>
-            </fieldset>
-            <div class="settings-actions">
-              <button type="submit" class="button secondary">Apply settings</button>
-              <p id="ai-settings-feedback" role="status" hidden></p>
-            </div>
-          </details>
         </form>
         <details id="ai-source" hidden>
           <summary>Generated LaTeX</summary>
@@ -125,6 +98,39 @@
           </div>
           <div class="preview-meta"><span id="dimensions" aria-live="polite">—</span><span><i class="transparency" aria-hidden="true"></i> Transparent</span></div>
         </div>
+        <form id="graph-settings-form" class="graph-form" hidden>
+          <details class="graph-advanced">
+            <summary>Advanced</summary>
+            <fieldset data-axis-fields aria-label="Graph settings"></fieldset>
+            <div class="settings-actions">
+              <button type="submit" class="button secondary">Apply settings</button>
+              <p id="graph-settings-error" class="graph-error" role="alert" hidden></p>
+            </div>
+          </details>
+        </form>
+        <form id="diagram-label-form" class="graph-form" hidden>
+          <details class="graph-advanced">
+            <summary>Advanced</summary>
+            <fieldset aria-label="Diagram labels">
+              <div class="diagram-label-fields" data-diagram-labels></div>
+              <p data-labels-empty hidden>Add a node or component label in the LaTeX source to edit it here.</p>
+              <button type="submit" class="button secondary" hidden>Apply labels</button>
+            </fieldset>
+          </details>
+        </form>
+        <form id="ai-settings-form" class="graph-form" hidden>
+          <details class="graph-advanced">
+            <summary>Advanced</summary>
+            <fieldset data-axis-fields aria-label="Graph settings"></fieldset>
+            <fieldset data-ai-diagram-fields aria-label="Diagram labels" hidden>
+              <div class="diagram-label-fields" data-diagram-labels></div>
+            </fieldset>
+            <div class="settings-actions">
+              <button type="submit" class="button secondary">Apply settings</button>
+              <p id="ai-settings-feedback" role="status" hidden></p>
+            </div>
+          </details>
+        </form>
         <div class="export-options">
           <label for="scale">PNG scale</label>
           <select id="scale" class="select-menu"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select>

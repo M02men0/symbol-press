@@ -82,7 +82,7 @@ export const presetGroups = {
       'Ohm’s law': String.raw`V = IR`,
       'Capacitor impedance': String.raw`Z_C = \frac{1}{j\omega C}`,
       'Laplace transform': String.raw`F(s) = \int_0^\infty f(t)e^{-st}\,dt`,
-      'Fourier series': String.raw`f(t) = \frac{a_0}{2}+\sum_{n=1}^{\infty}\left(a_n\cos(n\omega_0t)+b_n\sin(n\omega_0t)\right)`,
+      'Fourier series': String.raw`f(t) = \frac{a_0}{2}+\sum_{n=1}^{\infty}\left[a_n\cos\left(\frac{n\pi x}{L}\right)+b_n\sin\left(\frac{n\pi x}{L}\right)\right]`,
     },
     Notation: {
       'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
