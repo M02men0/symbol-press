@@ -88,13 +88,25 @@ function squareWavePoints({ amplitude, period, terms }, xMin, xMax) {
 }
 
 export function graphSource(drawing) {
-  const { xMin, xMax, xTicks } = drawing;
+  const { xMin, xMax, yMin, yMax, xTicks, axisLayout = 'box' } = drawing;
   const options = [
     'width=9cm, height=5.5cm, enlargelimits=false',
     ...axisOptions(drawing),
     `domain=${xMin}:${xMax}, samples=161, trig format plots=rad, unbounded coords=jump`,
     `grid=${drawing.grid ? 'major' : 'none'}, title={${textLabel(drawing.title)}}`,
   ];
+  const legendLabels = drawing.series.map(plot => plot.label).filter(Boolean);
+  if (legendLabels.length) {
+    const columns = legendLabels.every(label => label.length <= 24) ? 2 : 1;
+    // Reserve space for tick labels when the x-axis is at or near the bottom.
+    const bottomLabels = axisLayout === 'box' || axisLayout === 'left' ||
+      (axisLayout === 'middle' && yMin + 0.15 * (yMax - yMin) > 0);
+    const gap = bottomLabels ? 28 : 8;
+    options.push(
+      `legend columns=${columns}, legend cell align=left`,
+      `legend style={at={(axis description cs:0.5,0)}, anchor=north, yshift=-${gap}pt, draw=none, fill=none}`,
+    );
+  }
   if (xTicks.length) {
     options.push(`xtick={${xTicks.map(tick => tick.value).join(',')}}`,
       `xticklabels={${xTicks.map(tick => `{${textLabel(tick.label)}}`).join(',')}}`);

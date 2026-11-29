@@ -98,3 +98,14 @@ test('Gibbs graphs include exact square-wave jumps and computed Fourier overshoo
   const peak = Math.max(...values);
   assert.ok(peak > 1.17 && peak < 1.19);
 });
+
+test('generated legends are placed below the plot when series have labels', () => {
+  const sine = { ...line.series[0], label: 'sin(x)' };
+  const cosine = { ...sine, expression: 'cos(x)', label: 'cos(x)' };
+  const source = drawingSource({ ...line, axisLayout: 'middle', series: [sine, cosine] });
+  assert.match(source, /legend columns=2/);
+  assert.match(source, /axis description cs:0\.5,0\)}, anchor=north, yshift=-8pt/);
+  assert.match(drawingSource({ ...line, series: [sine, cosine] }), /anchor=north, yshift=-28pt/);
+  assert.match(source, /\\addlegendentry\{cos\(x\)\}/);
+  assert.doesNotMatch(drawingSource(line), /legend style|addlegendentry/);
+});
