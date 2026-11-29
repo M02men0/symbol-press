@@ -1,5 +1,5 @@
 function functionPreset(expression, xMin, xMax, yMin, yMax, settings = {}) {
-  return { expression, xMin, xMax, yMin, yMax, xLabel: 'x', yLabel: 'y', ...settings };
+  return { expression, xMin, xMax, yMin, yMax, xLabel: 'x', yLabel: 'y', grid: true, ...settings };
 }
 
 const squareWave = { type: 'square-wave', amplitude: 1, period: 2 * Math.PI };
@@ -125,7 +125,7 @@ export const presetGroups = {
       },
       'Line chart': {
         xLabel: 'Time (min)', yLabel: 'Temperature (C)',
-        options: ['grid=major'], xPadding: 0.08, yPadding: 0.15,
+        options: [], grid: true, xPadding: 0.08, yPadding: 0.15,
         plot: String.raw`\addplot[thick, mark=*] coordinates {
       (0,21) (1,28) (2,39) (3,47) (4,51) (5,53)
     };`,

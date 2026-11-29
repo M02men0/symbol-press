@@ -1,4 +1,6 @@
 import { createAxisFields } from './axis-fields.js';
+import { createDiagramLabelFields } from './diagram-label-fields.js';
+import { circuitSource } from './diagram-source.js';
 import { graphBoundsError, graphSource } from './graph-source.js';
 
 export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview }) {
@@ -9,9 +11,13 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
   const newButton = byId('ai-new');
   const history = byId('ai-history');
   const feedback = byId('ai-feedback');
-  const axisForm = byId('ai-axis-form');
-  const axisFeedback = byId('ai-axis-feedback');
-  const axes = createAxisFields(axisForm);
+  const settingsForm = byId('ai-settings-form');
+  const settingsFeedback = byId('ai-settings-feedback');
+  const axisFieldset = settingsForm.querySelector('[data-axis-fields]');
+  const diagramFieldset = settingsForm.querySelector('[data-ai-diagram-fields]');
+  const settingsSubmit = settingsForm.querySelector('button[type="submit"]');
+  const axes = createAxisFields(settingsForm);
+  const diagramLabels = createDiagramLabelFields(settingsForm, 90);
   const recentRequests = [];
   let current = null;
   let pending = null;
@@ -26,8 +32,15 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     byId('ai-source').hidden = !current;
     history.hidden = !current;
     newButton.hidden = !current && !pending;
-    axisForm.hidden = current?.mode !== 'graph';
-    axes.disabled = Boolean(pending);
+    const isGraph = current?.mode === 'graph';
+    const isDiagram = current?.mode === 'diagram';
+    settingsForm.hidden = !isGraph && !isDiagram;
+    axisFieldset.hidden = !isGraph;
+    axes.disabled = !isGraph || Boolean(pending);
+    diagramFieldset.hidden = !isDiagram;
+    diagramFieldset.disabled = !isDiagram || Boolean(pending);
+    settingsSubmit.disabled = Boolean(pending);
+    settingsSubmit.textContent = isDiagram ? 'Apply labels' : 'Apply settings';
   }
 
   function report(message = '', error = false) {
@@ -35,10 +48,10 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     feedback.classList.toggle('error', error);
   }
 
-  function reportAxes(message = '', error = false) {
-    axisFeedback.textContent = message;
-    axisFeedback.classList.toggle('graph-error', error);
-    axisFeedback.hidden = !message;
+  function reportSettings(message = '', error = false) {
+    settingsFeedback.textContent = message;
+    settingsFeedback.classList.toggle('graph-error', error);
+    settingsFeedback.hidden = !message;
   }
 
   function showDrawing(prepared, candidate) {
@@ -46,13 +59,19 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     displayDrawing(prepared, candidate);
     byId('ai-latex').textContent = candidate.source;
     if (candidate.mode === 'graph') axes.set(candidate.drawing);
+    if (candidate.mode === 'diagram') {
+      diagramLabels.set(candidate.drawing.parts.map(({ component, label }, index) => ({
+        name: component[0].toUpperCase() + component.slice(1) + ' ' + (index + 1),
+        value: label,
+      })));
+    }
   }
 
   function cancel() {
     pending?.abort();
     pending = null;
     report();
-    reportAxes();
+    reportSettings();
     syncForm();
   }
 
@@ -75,7 +94,7 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     pending = job;
     syncForm();
     report(current ? 'Applying your edit…' : 'Creating your drawing…');
-    reportAxes();
+    reportSettings();
     try {
       const response = await fetch('/api/draw', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: job.signal,
@@ -113,29 +132,36 @@ export function createAiEditor({ prepareDrawing, displayDrawing, resetPreview })
     }
   });
 
-  axisForm.addEventListener('submit', async event => {
+  settingsForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (pending || current?.mode !== 'graph') return;
-    const drawing = { ...current.drawing, ...axes.read() };
-    const error = graphBoundsError(drawing);
+    if (pending || settingsForm.hidden) return;
+    const isGraph = current.mode === 'graph';
+    const drawing = { ...current.drawing };
+    if (isGraph) {
+      Object.assign(drawing, axes.read());
+    } else {
+      const labels = diagramLabels.read();
+      drawing.parts = drawing.parts.map((part, index) => ({ ...part, label: labels[index] }));
+    }
+    const error = isGraph ? graphBoundsError(drawing) : '';
     if (error) {
-      reportAxes(error, true);
+      reportSettings(error, true);
       return;
     }
 
     const job = new AbortController();
     pending = job;
     syncForm();
-    reportAxes('Updating graph settings…');
+    reportSettings(isGraph ? 'Updating graph settings…' : 'Updating diagram labels…');
     try {
-      const candidate = { ...current, drawing, source: graphSource(drawing) };
+      const candidate = { ...current, drawing, source: isGraph ? graphSource(drawing) : circuitSource(drawing) };
       const prepared = await prepareDrawing(candidate);
       if (pending !== job) return;
       showDrawing(prepared, candidate);
       report();
-      reportAxes('Graph settings updated.');
+      reportSettings(isGraph ? 'Graph settings updated.' : 'Diagram labels updated.');
     } catch {
-      if (pending === job) reportAxes('The graph could not render with these settings.', true);
+      if (pending === job) reportSettings('The drawing could not render with these settings.', true);
     } finally {
       if (pending === job) {
         pending = null;

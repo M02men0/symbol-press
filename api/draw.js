@@ -9,7 +9,7 @@ const requestSchema = z.object({
   recentRequests: z.array(promptSchema).max(4),
 });
 const instructions = `You create drawings for Symbol Press. Return one complete drawing and a short, plain-language description.
-For a follow-up, modify the supplied current drawing. Preserve its math, data, labels, colors, axis limits, axisLayout and legend except for requested changes. For a new drawing, follow the new subject.
+For a follow-up, modify the supplied current drawing. Preserve its math, data, labels, colors, axis limits, axisLayout, grid and legend except for requested changes. For a new drawing, follow the new subject.
 Use equation for mathematical symbols, notation and formulas. Write bare MathJax TeX without dollar delimiters, document wrappers, HTML, hyperlinks or package imports.
 Use graph for function plots and data charts. Expressions use x, explicit multiplication, ^ for powers, radians, and ordinary PGF math such as sin, cos, sqrt, abs, exp or ln. Use finite axis limits that show the data. Use numeric positions and xTicks for category labels. Leave xTicks empty for automatic numeric ticks.
 Use axisLayout="box" by default, "middle" for axes that cross at zero, "left" for bottom and left, "right" for top and right, and "none" to hide the axes.

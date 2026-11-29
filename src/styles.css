@@ -94,9 +94,8 @@ select { min-height: 34px; background: #272f3c; color: #f3f1ec; border: 1px soli
 }
 .graph-form { padding: 0 19px 15px; font-size: .875rem; }
 .workspace:has(.graph-form:not([hidden])) .output { align-self: start; }
-#ai-axis-form { padding-top: 14px; border-bottom: 1px solid var(--line); }
-.graph-advanced { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: #1a202a; }
-#ai-axis-form .graph-advanced { margin-bottom: 0; }
+.graph-advanced { border: 1px solid var(--line); border-radius: 8px; background: #1a202a; }
+#function-form .graph-advanced { margin-top: 12px; }
 .graph-advanced summary { display: flex; align-items: center; justify-content: space-between; min-height: 39px; padding: 0 12px; border-radius: 7px; cursor: pointer; font-weight: 650; list-style: none; }
 .graph-advanced summary::-webkit-details-marker { display: none; }
 .graph-advanced summary::after { content: ""; width: 6px; height: 6px; margin-inline-start: 10px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
@@ -105,12 +104,16 @@ select { min-height: 34px; background: #272f3c; color: #f3f1ec; border: 1px soli
 .graph-advanced[open] summary { border-bottom: 1px solid var(--line); border-radius: 7px 7px 0 0; }
 .graph-advanced[open] summary::after { transform: translateY(2px) rotate(225deg); border-color: var(--accent); }
 .graph-form fieldset { min-width: 0; border: 0; margin: 0; padding: 12px; }
-#ai-axis-form fieldset > button { margin-top: 12px; }
+.settings-actions { padding: 0 12px 12px; }
+#diagram-label-form fieldset > button { margin-top: 12px; }
 .graph-form label { display: block; color: #d7dce5; }
-.graph-form input { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; background: var(--code); color: #e3e9f3; border: 1px solid #414b5b; border-radius: 6px; font-family: var(--mono); }
-.graph-form label input, #function-expression, .graph-selects select { margin-top: 5px; }
+.graph-form input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; background: var(--code); color: #e3e9f3; border: 1px solid #414b5b; border-radius: 6px; font-family: var(--mono); }
+.graph-form label input:not([type="checkbox"]), #function-expression, .graph-selects select { margin-top: 5px; }
 .graph-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 10px; }
 .graph-selects select { display: flex; width: 100%; min-width: 0; }
+.diagram-label-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 10px; }
+.graph-form .grid-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; margin-top: 12px; cursor: pointer; }
+.grid-toggle input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 .graph-form p { margin: 8px 0 0; color: var(--muted); line-height: 1.45; }
 #function-hint { margin-bottom: 12px; }
 .axis-labels, .axis-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
@@ -118,7 +121,7 @@ select { min-height: 34px; background: #272f3c; color: #f3f1ec; border: 1px soli
 .axis-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
 .axis-range > span { font: .85rem var(--mono); white-space: nowrap; }
 .range-bound { position: relative; min-width: 0; }
-.graph-form .range-bound input { padding-inline-end: 25px; appearance: textfield; }
+.graph-form .range-bound input[type="number"] { padding-inline-end: 25px; appearance: textfield; }
 .range-bound input::-webkit-inner-spin-button, .range-bound input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .range-stepper { position: absolute; inset: 3px 3px 3px auto; width: 18px; display: grid; grid-template-rows: 1fr 1fr; background: #222a36; border: 1px solid #343e4d; border-radius: 4px; }
 .range-stepper button { display: grid; place-items: center; min-height: 0; padding: 0; border: 0; border-radius: 3px; color: #adb3bf; background: transparent; }
@@ -127,7 +130,7 @@ select { min-height: 34px; background: #272f3c; color: #f3f1ec; border: 1px soli
 .range-stepper button:not(:disabled):active { color: #fff4ec; background: #545063; }
 .range-stepper svg { width: 10px; height: 10px; }
 @media (pointer: coarse) {
-  .graph-form .range-bound input { min-height: 42px; padding-inline-end: 29px; }
+  .graph-form .range-bound input[type="number"] { min-height: 42px; padding-inline-end: 29px; }
   .range-stepper { width: 22px; }
 }
 .graph-form .graph-error { color: #ffc0a8; }

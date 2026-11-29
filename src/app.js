@@ -1,5 +1,7 @@
 import { createAiEditor } from './ai-editor.js';
 import { createAxisFields } from './axis-fields.js';
+import { createDiagramLabelFields } from './diagram-label-fields.js';
+import { diagramLabels, editDiagramLabels } from './diagram-source.js';
 import { axisBoundsError, axisOptions, graphBoundsError, graphSource, legendOptions, textLabel } from './graph-source.js';
 import { isPlotExpression } from './plot-expression.js';
 import { presetGroups } from './presets.js';
@@ -15,6 +17,9 @@ const source = byId('source');
 const functionForm = byId('function-form');
 const functionError = byId('function-error');
 const graphAxes = createAxisFields(functionForm);
+const diagramForm = byId('diagram-label-form');
+const diagramFields = createDiagramLabelFields(diagramForm);
+let labelEdits = [];
 let graphPreset;
 let availablePresets;
 const lines = byId('line-numbers');
@@ -60,7 +65,7 @@ function manualGraphSource(settings, expression) {
     label === 'x' || label === 'y' ? `$${label}$` : textLabel(label))];
   let plot = graphPreset.plot;
   if (graphPreset.expression) {
-    options.push('grid=major, samples=201, trig format plots=rad, enlargelimits=false, unbounded coords=jump',
+    options.push('samples=201, trig format plots=rad, enlargelimits=false, unbounded coords=jump',
       `domain=${settings.xMin}:${settings.xMax}`);
     plot = String.raw`\addplot[black, thick, no marks] {${expression}};`;
   } else {
@@ -70,6 +75,7 @@ function manualGraphSource(settings, expression) {
       ...graphPreset.options,
     );
   }
+  options.push(settings.grid ? 'grid=major' : 'grid=none');
   if (settings.legend === 'below' || settings.legend === 'right') {
     const label = graphPreset.expression ? `y = ${expression}` : graphPreset.yLabel || 'Series 1';
     options.push(...legendOptions(settings, [label]));
@@ -88,6 +94,7 @@ function loadPreset(name) {
   const selected = availablePresets[name];
   if (mode !== 'graph') {
     source.value = selected;
+    if (mode === 'diagram') syncDiagramLabels();
     return;
   }
 
@@ -408,6 +415,13 @@ function updateLineNumbers() {
   lines.scrollTop = source.scrollTop;
 }
 
+function syncDiagramLabels() {
+  labelEdits = diagramLabels(source.value);
+  diagramFields.set(labelEdits.map(({ value }, index) => ({ name: 'Label ' + (index + 1), value })));
+  diagramForm.querySelector('[data-labels-empty]').hidden = labelEdits.length > 0;
+  diagramForm.querySelector('button[type="submit"]').hidden = labelEdits.length === 0;
+}
+
 function changeMode(next) {
   if (mode === next) return;
   if (mode === 'ai') aiEditor.cancel();
@@ -416,6 +430,7 @@ function changeMode(next) {
   byId('source-editor').hidden = mode === 'ai';
   byId('ai-editor').hidden = mode !== 'ai';
   functionForm.hidden = mode !== 'graph';
+  diagramForm.hidden = mode !== 'diagram';
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   if (mode === 'ai') {
     render();
@@ -431,13 +446,21 @@ function changeMode(next) {
     return group;
   }));
   preset.value = drafts[mode]?.preset ?? preset.options[1].value;
-  if (drafts[mode]) source.value = drafts[mode].source;
-  else loadPreset(preset.value);
+  if (drafts[mode]) {
+    source.value = drafts[mode].source;
+    if (mode === 'diagram') syncDiagramLabels();
+  } else loadPreset(preset.value);
   updateLineNumbers();
   render();
 }
 
 functionForm.addEventListener('submit', plotGraph);
+diagramForm.addEventListener('submit', event => {
+  event.preventDefault();
+  source.value = editDiagramLabels(source.value, labelEdits, diagramFields.read());
+  source.dispatchEvent(new Event('input'));
+  render();
+});
 for (const button of modeButtons) button.addEventListener('click', () => changeMode(button.dataset.mode));
 for (const button of inkButtons) button.addEventListener('click', () => {
   ink = button.dataset.ink;
@@ -456,6 +479,7 @@ preset.addEventListener('change', () => {
 });
 source.addEventListener('input', () => {
   preset.value = 'Custom';
+  if (mode === 'diagram') syncDiagramLabels();
   updateLineNumbers();
   updateExportButtons();
   if (output) say(renderedSource !== source.value.trim() ? 'Source changed. Render again to update the preview.' : '');

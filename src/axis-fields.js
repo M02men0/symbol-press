@@ -38,13 +38,14 @@ export function createAxisFields(form) {
   fieldset.addEventListener('invalid', () => { fieldset.closest('details').open = true; }, true);
   const stepper = document.getElementById('range-stepper-template');
   for (const key of bounds) addStepper(form.elements[key], stepper);
-  const { axisLayout, legend, xLabel, yLabel } = form.elements;
+  const { axisLayout, legend, xLabel, yLabel, grid } = form.elements;
   return {
     set(settings, required = true) {
       axisLayout.value = settings.axisLayout ?? 'box';
       legend.value = settings.legend ?? 'auto';
       xLabel.value = settings.xLabel;
       yLabel.value = settings.yLabel;
+      grid.checked = settings.grid ?? false;
       for (const key of bounds) {
         const input = form.elements[key];
         input.value = settings[key] ?? '';
@@ -54,7 +55,7 @@ export function createAxisFields(form) {
     read() {
       const settings = {
         axisLayout: axisLayout.value, legend: legend.value,
-        xLabel: xLabel.value.trim(), yLabel: yLabel.value.trim(),
+        xLabel: xLabel.value.trim(), yLabel: yLabel.value.trim(), grid: grid.checked,
       };
       for (const key of bounds) {
         const input = form.elements[key];
@@ -64,7 +65,6 @@ export function createAxisFields(form) {
     },
     set disabled(value) {
       fieldset.disabled = value;
-      form.querySelector('button[type="submit"]').disabled = value;
     },
   };
 }
