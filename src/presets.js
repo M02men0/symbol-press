@@ -54,6 +54,21 @@ export const presetGroups = {
     to[short, *-o] (4.2,2) node[right] {$V_{out}$};
   \draw (2.6,2) to[C, l_=$C$] (2.6,0) node[ground]{};
 \end{circuitikz}`,
+      'RC high-pass filter': String.raw`\begin{circuitikz}[american, line width=0.85pt]
+  \draw (0,2) node[left] {$V_{in}$} to[C, l=$C$, o-] (2.6,2)
+    to[short, *-o] (4.2,2) node[right] {$V_{out}$};
+  \draw (2.6,2) to[R, l_=$R$] (2.6,0) node[ground]{};
+\end{circuitikz}`,
+      'Inverting op-amp amplifier': String.raw`\begin{circuitikz}[american, line width=0.85pt]
+  \node[op amp, noinv input down] (A) at (0,0) {};
+  \draw (A.-) -- ++(-0.7,0) coordinate (sum)
+    to[R, l_=$R_{in}$, *-o] ++(-2.4,0) node[left] {$V_{in}$};
+  \draw (A.+) -- ++(-0.55,0) -- ++(0,-0.75) node[ground]{};
+  \draw (A.out) -- ++(0.65,0) coordinate (out)
+    to[short, *-o] ++(0.85,0) node[right] {$V_{out}$};
+  \draw (sum) -- ++(0,1.3) coordinate (feedback)
+    to[R, l=$R_f$] (out |- feedback) -- (out);
+\end{circuitikz}`,
       'Voltage divider': String.raw`\begin{circuitikz}[american, line width=0.85pt]
   \draw (0,4) node[above] {$V_{in}$} to[R, l_=$R_1$, o-] (0,2)
     to[R, l_=$R_2$, *-] (0,0) node[ground]{};
@@ -76,6 +91,7 @@ export const presetGroups = {
       'Definite integral': String.raw`\int_0^1 x^2\,dx = \left[\frac{x^3}{3}\right]_0^1 = \frac{1}{3}`,
       'Taylor series': String.raw`f(x) = \sum_{n=0}^{\infty} \frac{f^{(n)}(a)}{n!}(x-a)^n`,
       'Euler’s identity': String.raw`e^{i\pi}+1=0`,
+      'Newton–Raphson method': String.raw`x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}`,
     },
     'Circuits and signals': {
       'MOSFET current': String.raw`I_D = \frac{1}{2}k_n(V_{GS}-V_{TN})^2(1+\lambda V_{DS})`,
@@ -83,6 +99,12 @@ export const presetGroups = {
       'Capacitor impedance': String.raw`Z_C = \frac{1}{j\omega C}`,
       'Laplace transform': String.raw`F(s) = \int_0^\infty f(t)e^{-st}\,dt`,
       'Fourier series': String.raw`f(t) = \frac{a_0}{2}+\sum_{n=1}^{\infty}\left[a_n\cos\left(\frac{n\pi x}{L}\right)+b_n\sin\left(\frac{n\pi x}{L}\right)\right]`,
+      'Fourier coefficients': String.raw`\begin{aligned}
+  a_n &= \frac{1}{L}\int_{-L}^{L} f(x)\cos\left(\frac{n\pi x}{L}\right)\,dx,\qquad n\ge0 \\
+  b_n &= \frac{1}{L}\int_{-L}^{L} f(x)\sin\left(\frac{n\pi x}{L}\right)\,dx,\qquad n\ge1
+\end{aligned}`,
+      'Convolution integral': String.raw`(x*h)(t) = \int_{-\infty}^{\infty} x(\tau)\,h(t-\tau)\,d\tau`,
+      'RC low-pass transfer function': String.raw`H(j\omega) = \frac{1}{1+j\omega RC},\qquad f_c = \frac{1}{2\pi RC}`,
     },
     Notation: {
       'Greek symbols': String.raw`\alpha\quad\beta\quad\lambda\quad\omega_0`,
@@ -96,6 +118,8 @@ export const presetGroups = {
       'Exponential decay': functionPreset('exp(-x)', 0, 5, 0, 1.2),
       'Gaussian curve': functionPreset('exp(-(x^2)/2)/sqrt(2*pi)', -4, 4, 0, 0.45),
       'RC step response': functionPreset('1 - exp(-x)', 0, 5, 0, 1.2, { xLabel: 'Time / time constant', yLabel: 'Normalized voltage' }),
+      'RC low-pass magnitude': functionPreset('1/sqrt(1+x^2)', 0, 5, 0, 1.1, { xLabel: 'Frequency / cutoff frequency', yLabel: 'Magnitude' }),
+      'Amplitude modulation': functionPreset('(1+0.55*cos(x))*cos(8*x)', 0, 6.3, -1.7, 1.7, { xLabel: 'Time (s)', yLabel: 'Amplitude' }),
       'Gibbs phenomenon': {
         title: '', xLabel: 'x', yLabel: 'y', xMin: -3.8, xMax: 3.8, yMin: -1.4, yMax: 1.4,
         grid: true, xTicks: [],
