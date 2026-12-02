@@ -1,15 +1,24 @@
 # Symbol Press
 
-Symbol Press renders equations, circuit symbols, and graphs in the browser and exports transparent PNGs and SVGs.
+Symbol Press turns equations, circuit diagrams, and graphs into transparent images you can put in notes, lab reports, and slides.
 
-## AI mode
+[Open Symbol Press](https://symbol-press.vercel.app)
 
-Choose **AI**, describe a drawing, and select **Generate**. Use **Apply edit** to revise the current drawing or **New drawing** to start again. The conversation lasts for the current page session.
+## What you can make
 
-The Vercel function at `/api/draw` sends the request, the current drawing, and up to four recent requests to `openai/gpt-4.1-mini` through Vercel AI Gateway. It uses the deployment’s OIDC identity or a server-side `AI_GATEWAY_API_KEY`. The Vercel team needs AI Gateway access and available credits.
+- **Diagram** renders TikZ and CircuiTikZ drawings. Start with a component symbol, an RC filter, or an op-amp circuit.
+- **Equation** typesets LaTeX formulas and notation. Presets include Fourier series, convolution, and matrices.
+- **Graph** plots functions and data charts. Enter a function or try an example like a sine wave or the Gibbs phenomenon.
+- **AI** generates a drawing from a description. Use **Apply edit** to refine it with a follow-up request, or **New drawing** to start again.
 
-## Development
+## Customize and export
 
-Run `npm ci` and `npm test`. Use `vercel dev` with the linked Vercel project to run both the app and its AI endpoint locally. A gateway key for local development can be set in `.env.local`.
+Open **Advanced** below the preview to edit diagram labels or adjust a graph’s axes, ranges, gridlines, and legend.
 
-`npm run build` produces the static assets in `dist`. Vercel deploys the `api` directory as a function alongside those assets.
+Choose dark or light ink. Set the PNG scale up to **8×**, then copy the image to your clipboard or download it. You can also download an SVG for a scalable image.
+
+## Credits
+
+Created by [Moemen](https://github.com/M02men0).
+
+special thanks to my friend ASTRA for helping me out with this project
